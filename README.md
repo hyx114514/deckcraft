@@ -108,6 +108,10 @@ testable on its own.
 
 ### Install into a profile
 
+`dsh plugin` shells out to `pnpm`, so pnpm has to be on your PATH first —
+`npm i -g pnpm`, or `corepack enable pnpm`. On Windows, `corepack enable` alone
+is not enough: `spawnSync` needs a `pnpm.cmd` to exist, so use `npm i -g pnpm`.
+
 ```bash
 # from a local checkout — note the profile flag and the path spec
 dsh plugin --profile web add file:$(pwd)/dsh-plugin
@@ -116,12 +120,32 @@ dsh plugin --profile web add file:$(pwd)/dsh-plugin
 dsh plugin --profile web add "https://github.com/<owner>/req2deck.git#path:dsh-plugin"
 ```
 
-Install by path if you just want to try it: pnpm resolves `file:` locally, so the
-bundle is active immediately without publishing anything.
+Installing by path is enough to try it: pnpm resolves `file:` locally, so the
+bundle is active without publishing anything to npm.
 
 `dsh plugin` is a thin pnpm forwarder: on success it appends any dependency
 declaring `dsh.bundle` to `dsh.profile.bundles` in the profile manifest, so the
 layer is active on the next boot.
+
+**No pnpm?** Copy the directory — do not link it — into the profile's
+`node_modules`, then add the id to the bundles list by hand:
+
+```bash
+cp -r dsh-plugin ~/.dsh/profiles/web/node_modules/req2deck-dsh
+```
+
+```yaml
+# ~/.dsh/profiles/web/package.json
+"dependencies": { "req2deck-dsh": "*" },
+"dsh": { "profile": { "bundles": ["...", "req2deck-dsh"] } }
+```
+
+The copy has to be physical. The bundle imports `@deepseek-ai/dsh-tools` and
+`@deepseek-ai/schemastery` as peers, which Node resolves by walking up from the
+package's *real* path — and `$DSH_HOME/profiles/node_modules` already carries
+that closure. A symlink or junction is resolved back to its source directory,
+so the walk escapes the profile and the import fails with
+`Cannot find package '@deepseek-ai/schemastery'`.
 
 ### Point it at Python
 
