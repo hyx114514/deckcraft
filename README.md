@@ -152,7 +152,7 @@ bundle is active without publishing anything to npm.
 The repository also serves a format-1 plugin-market index:
 
 ```
-https://raw.githubusercontent.com/hyx114514/req2deck/main/market/index.json
+https://hyx114514.github.io/req2deck/market/index.json
 ```
 
 In a DSH build with `@deepseek-ai/dsh-experimental-plugin-market-bundle`
