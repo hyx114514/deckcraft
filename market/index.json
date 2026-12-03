@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "title": {
+    "en": "req2deck",
+    "zh": "req2deck"
+  },
+  "description": {
+    "en": "Requirement to a reviewed HTML preview and a standards-compliant PPTX deck, from one shared display list.",
+    "zh": "从一份共享的展示列表出发，把需求变成可审阅的 HTML 预览和符合规范的 PPTX 幻灯片。"
+  },
+  "metadata": {
+    "categories": {
+      "productivity": {
+        "title": {
+          "en": "Productivity",
+          "zh": "效率"
+        }
+      }
+    },
+    "labels": {
+      "pptx": {
+        "title": {
+          "en": "PPTX",
+          "zh": "PPTX"
+        }
+      },
+      "dsh": {
+        "title": {
+          "en": "DeepSeek Harness",
+          "zh": "DeepSeek Harness"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "req2deck-dsh",
+      "title": {
+        "en": "req2deck",
+        "zh": "req2deck"
+      },
+      "description": {
+        "en": "Four deck tools over the req2deck CLI: plan a spec, build HTML and PPTX, re-run the gate, and look up Lucide icon names.",
+        "zh": "四个工具，背后是 req2deck CLI：生成 spec、构建 HTML 与 PPTX、重跑质检、查询 Lucide 图标名。"
+      },
+      "icon": "icon.svg",
+      "author": "hyx114514",
+      "homepage": "https://github.com/hyx114514/req2deck",
+      "repository": {
+        "url": "https://github.com/hyx114514/req2deck",
+        "directory": "dsh-plugin"
+      },
+      "metadata": {
+        "category": "productivity",
+        "keywords": [
+          "pptx",
+          "powerpoint",
+          "slides",
+          "presentation",
+          "html",
+          "deck"
+        ],
+        "labels": [
+          "pptx",
+          "dsh"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796288620,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/hyx114514/req2deck",
+            "commit": "bfef9e65d585b8b8b5a7e9659af40e749f025710",
+            "path": "dsh-plugin"
+          }
+        }
+      ]
+    }
+  ]
+}

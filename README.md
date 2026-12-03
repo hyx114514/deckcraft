@@ -147,6 +147,19 @@ dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh
 Installing by path is enough to try it: pnpm resolves `file:` locally, so the
 bundle is active without publishing anything to npm.
 
+### Install from a plugin index
+
+The repository also serves a format-1 plugin-market index:
+
+```
+https://raw.githubusercontent.com/hyx114514/req2deck/main/market/index.json
+```
+
+In a DSH build with `@deepseek-ai/dsh-experimental-plugin-market-bundle`
+enabled, open **Plugins → Discover → Add index source**, paste that URL, and
+install the entry. The index pins a commit, so the install is reproducible and
+needs no npm release.
+
 `dsh plugin` is a thin pnpm forwarder: on success it appends any dependency
 declaring `dsh.bundle` to `dsh.profile.bundles` in the profile manifest, so the
 layer is active on the next boot.
