@@ -1,6 +1,6 @@
 # 推送 req2deck 到 GitHub
 
-仓库已经在 `C:\Users\HYX0715\Tianxi\req2deck` 初始化并提交好了（3 个 commit，分支 `main`）。
+仓库已经在 `D:\req2deck` 初始化并提交好了（3 个 commit，分支 `main`）。
 这台机器上没有 `gh`、没有配 git 身份、没有 SSH key，所以推送这一步需要你来做。
 
 ## 1. 在 GitHub 上建一个空仓库
@@ -17,7 +17,7 @@ https://github.com/<你的用户名>/req2deck.git
 在 Git Bash 里执行（把 `<你的用户名>` 换成实际的）：
 
 ```bash
-cd /c/Users/HYX0715/Tianxi/req2deck
+cd /d/req2deck
 git remote add origin https://github.com/<你的用户名>/req2deck.git
 git push -u origin main
 ```

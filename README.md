@@ -68,11 +68,11 @@ python run.py --help          # looks for C:\Users\<you>\run.py
 `cd` into the checkout first, or use `git -C` / `bash` with an absolute path:
 
 ```bash
-cd /c/Users/<you>/Tianxi/req2deck
+cd /d/req2deck
 python run.py --help
 
 # or from anywhere, no cd:
-python /c/Users/<you>/Tianxi/req2deck/run.py --help
+python /d/req2deck/run.py --help
 ```
 
 `pip install -e .` avoids the issue entirely by putting `req2deck` on `PATH`.
@@ -388,7 +388,7 @@ run the suite from an installed profile copy, which already resolves them:
 
 ```bash
 cd ~/.dsh/profiles/web/node_modules/req2deck-dsh
-REQ2DECK_REPO=/c/Users/<you>/Tianxi/req2deck node test.mjs
+REQ2DECK_REPO=/d/req2deck node test.mjs
 ```
 
 `REQ2DECK_REPO` tells the pipeline tests where `run.py` lives, because from an
