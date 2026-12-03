@@ -24,6 +24,18 @@
     "deck"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/hyx114514/req2deck#deepseek-harness-plugin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyx114514/req2deck.git",
+    "directory": "dsh-plugin"
+  },
+  "bugs": {
+    "url": "https://github.com/hyx114514/req2deck/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
