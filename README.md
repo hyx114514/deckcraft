@@ -38,7 +38,7 @@ Not on PyPI or npm yet, so install from the repository.
 **Python only** (CLI + library), from a checkout:
 
 ```bash
-git clone <this-repo-url> req2deck
+git clone https://github.com/hyx114514/req2deck.git req2deck
 cd req2deck
 pip install -e .            # gives you the `req2deck` command
 # or skip the install entirely:
@@ -48,7 +48,7 @@ python run.py --help
 Or straight from the repo URL, once it is public:
 
 ```bash
-pip install "git+<this-repo-url>"
+pip install "git+https://github.com/hyx114514/req2deck.git"
 ```
 
 Requires Python 3.9+ and `python-pptx`. The 2,491 bundled Lucide icons mean no
@@ -139,7 +139,7 @@ is not enough: `spawnSync` needs a `pnpm.cmd` to exist, so use `npm i -g pnpm`.
 dsh plugin --profile web add file:$(pwd)/dsh-plugin
 
 # or straight from the repo, once it is public
-dsh plugin --profile web add "https://github.com/<owner>/req2deck.git#path:dsh-plugin"
+dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh-plugin"
 ```
 
 Installing by path is enough to try it: pnpm resolves `file:` locally, so the
