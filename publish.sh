@@ -20,8 +20,13 @@ if [ -z "$GH" ]; then
   exit 2
 fi
 
-# github.com is unreachable on this network without the local proxy.
-export HTTPS_PROXY="$PROXY" HTTP_PROXY="$PROXY"
+# github.com is unreachable on some networks without the local proxy; use it
+# only when it is actually listening, so the script also works without one.
+PUSH_ARGS=()
+if (exec 3<>/dev/tcp/127.0.0.1/7897) 2>/dev/null; then
+  export HTTPS_PROXY="$PROXY" HTTP_PROXY="$PROXY"
+  PUSH_ARGS=(-c "http.https://github.com.proxy=$PROXY")
+fi
 
 if ! "$GH" auth status >/dev/null 2>&1; then
   step "0/4 GitHub sign-in"
@@ -39,7 +44,7 @@ step "2/4 Topics"
   --add-topic pptx,powerpoint,slides,presentation,html,python,deepseek,deepseek-harness,cordis,llm,agent,ooxml || exit 1
 
 step "3/4 Push pending commits"
-git -c http.https://github.com.proxy="$PROXY" push origin main 2>&1 | tail -3
+git "${PUSH_ARGS[@]}" push origin main 2>&1 | tail -3
 git status -sb | head -1
 
 step "4/4 Result"

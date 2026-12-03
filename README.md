@@ -1,5 +1,7 @@
 # req2deck
 
+[![CI](https://github.com/hyx114514/req2deck/actions/workflows/ci.yml/badge.svg)](https://github.com/hyx114514/req2deck/actions/workflows/ci.yml)
+
 Turn a requirement into an HTML preview **and** a standards-compliant PPTX
 deck, from one shared geometry model — so the preview you approve *is* the deck
 you ship.
@@ -45,7 +47,7 @@ pip install -e .            # gives you the `req2deck` command
 python run.py --help
 ```
 
-Or straight from the repo URL, once it is public:
+Or straight from the repo URL:
 
 ```bash
 pip install "git+https://github.com/hyx114514/req2deck.git"
@@ -138,7 +140,7 @@ is not enough: `spawnSync` needs a `pnpm.cmd` to exist, so use `npm i -g pnpm`.
 # from a local checkout — note the profile flag and the path spec
 dsh plugin --profile web add file:$(pwd)/dsh-plugin
 
-# or straight from the repo, once it is public
+# or straight from the repo
 dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh-plugin"
 ```
 
