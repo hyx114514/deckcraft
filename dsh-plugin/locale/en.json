@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "req2deck",
+    "description": "Turns a requirement or Markdown outline into an HTML preview and a standards-compliant PPTX deck. Four tools: deck_plan, deck_build, deck_qa, and deck_icons."
+  }
+}

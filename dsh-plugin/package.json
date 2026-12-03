@@ -7,11 +7,15 @@
   "exports": {
     ".": "./src/index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "src/index.js",
     "cordis.patch.yml",
+    "locale",
+    "icon.svg",
     "README.md"
   ],
   "keywords": [

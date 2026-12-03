@@ -10,6 +10,8 @@ _outline.md
 !package.json
 !package-lock.json
 !examples/*.json
+!dsh-plugin/locale/*.json
+!market/index.json
 
 # Screenshots and scratch from local verification
 _*.png
