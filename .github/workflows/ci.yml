@@ -15,6 +15,15 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ['3.9', '3.12']
+        # ubuntu-latest is 26.04 now, and its Python manifest starts at 3.10.
+        # Oldest-supported CPython still gets covered, on the newest image that
+        # carries it.
+        exclude:
+          - os: ubuntu-latest
+            python: '3.9'
+        include:
+          - os: ubuntu-22.04
+            python: '3.9'
 
     steps:
       - uses: actions/checkout@v4
