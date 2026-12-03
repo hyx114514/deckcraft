@@ -38,7 +38,10 @@ def _force_utf8():
     """
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8")
+            # errors="replace" matters: a Windows pipe decodes with
+            # surrogateescape, and a lone surrogate cannot be written back out
+            # as UTF-8, so json.dump would fail on text it just read.
+            stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
 
@@ -191,6 +194,7 @@ def _parser():
 
 
 def main(argv=None):
+    _force_utf8()
     parser = _parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):
