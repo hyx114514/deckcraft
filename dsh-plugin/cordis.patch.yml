@@ -1,0 +1,23 @@
+# The req2deck bundle patch: one row that registers four deck tools.
+#
+# This layer sits after dsh-base and whichever surface bundle you run, so it
+# only ever adds. The tools land in the global layer of the `tools` registry,
+# which every agent sees; no preset has to know about this package.
+#
+# Replace `config` wholesale to point at a checkout, a different interpreter,
+# or a planner command. Every key is optional — an empty string means "work it
+# out at run time":
+
+- insert:
+    - id: req2deck
+      name: req2deck-dsh
+      config:
+        # Directory holding run.py. Empty uses the pip-installed `req2deck`
+        # module, which is what `pip install req2deck` gives you.
+        pythonDir: ''
+        # Base directory for relative tool paths. Empty uses the session cwd.
+        workspace: ''
+        # Shell command that prints deck JSON on stdout, for deck_plan useLlm.
+        plannerCommand: ''
+        # Interpreter. Empty uses REQ2DECK_PYTHON, then `python`.
+        python: ''

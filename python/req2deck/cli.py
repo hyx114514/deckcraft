@@ -1,0 +1,213 @@
+"""Command line entry point.
+
+Four verbs, one per stage of the chain:
+
+    plan    requirement -> deck.json (outline parser or an LLM)
+    build   deck.json   -> deck.html + deck.pptx (+ QA report)
+    qa      re-check the artefacts already on disk
+    icons   look up a Lucide name, so a hand-written spec can use one
+
+Exit codes: 0 clean, 1 build or QA failure, 2 bad usage, 3 planning failure.
+These are part of the contract the dsh plugin and CI rely on.
+"""
+
+import argparse
+import json
+import os
+import sys
+
+try:
+    from .build import BuildError, build as build_deck, compose
+    from . import icons
+    from . import planner
+    from . import qa
+    from . import spec as spec_mod
+except ImportError:
+    from build import BuildError, build as build_deck, compose
+    import icons
+    import planner
+    import qa
+    import spec as spec_mod
+
+
+def _force_utf8():
+    """Pipes on Windows default to the console codepage, which mangles CJK.
+
+    The plugin and the MCP server both hand us outlines on stdin, so the
+    encoding has to be pinned here rather than left to the caller.
+    """
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+
+
+def _emit(payload, as_json, text):
+    if as_json:
+        sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    elif text:
+        sys.stdout.write(text)
+    return payload
+
+
+def _read(path):
+    if path == "-":
+        return sys.stdin.read()
+    with open(path, "r", encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _cmd_plan(args):
+    text = _read(args.outline)
+    if not text.strip():
+        sys.stderr.write("req2deck: input is empty\n")
+        return 2
+
+    try:
+        if args.command:
+            doc = planner.plan_with_command(text, args.command,
+                                            deck_title=args.title,
+                                            max_repeats=args.max_repeats,
+                                            timeout=args.timeout)
+        else:
+            doc = planner.plan_from_outline(text, deck_title=args.title,
+                                            max_repeats=args.max_repeats)
+    except planner.PlanError as exc:
+        sys.stderr.write("req2deck: planning failed: %s\n" % exc)
+        return 3
+
+    problems = spec_mod.validate(doc)
+    for problem in problems:
+        sys.stderr.write("req2deck: %s\n" % problem)
+    spec_mod.dump(doc, args.out)
+    payload = {"specPath": os.path.abspath(args.out), "slides": len(doc["slides"]),
+               "title": (doc.get("meta") or {}).get("title") or "",
+               "warnings": problems}
+    _emit(payload, args.json,
+          "" if args.quiet else "planned %d slide(s) -> %s\n"
+          % (payload["slides"], args.out))
+    return 0
+
+
+def _cmd_build(args):
+    doc = spec_mod.load(args.deck)
+    try:
+        paths, report = build_deck(
+            doc, args.out_dir, stem=args.stem, html=not args.no_html,
+            pptx=not args.no_pptx, strict=args.strict,
+            quiet=args.quiet)
+    except (BuildError, spec_mod.SpecError) as exc:
+        sys.stderr.write("req2deck: %s\n" % exc)
+        return 1
+
+    if args.report:
+        with open(args.report, "w", encoding="utf-8") as fh:
+            fh.write(report.text() + "\n")
+    if args.json:
+        _emit({"passed": report.ok, "htmlPath": paths.get("html") or "",
+               "pptxPath": paths.get("pptx") or "",
+               "report": report.text()}, True, "")
+    elif not args.quiet:
+        sys.stdout.write(report.text() + "\n")
+        for kind, path in paths.items():
+            if path:
+                sys.stdout.write("%-5s %s\n" % (kind, path))
+    return 0 if report.ok else 1
+
+
+def _cmd_qa(args):
+    doc = spec_mod.load(args.deck)
+    slides, overflow = compose(doc)
+    report = qa.run(doc, slides,
+                    pptx_path=args.pptx or None,
+                    overflow=overflow,
+                    html_path=args.html or None)
+    sys.stdout.write(report.text() + "\n")
+    return 0 if report.ok else 1
+
+
+def _cmd_icons(args):
+    names = icons.available()
+    if args.query:
+        needle = args.query.lower()
+        hits = [n for n in names if needle in n][:args.limit]
+    else:
+        hits = names[:args.limit]
+    for name in hits:
+        sys.stdout.write(name + "\n")
+    if not hits:
+        sys.stderr.write("req2deck: no icon matched %r\n" % args.query)
+        return 1
+    return 0
+
+
+def _parser():
+    p = argparse.ArgumentParser(
+        prog="req2deck",
+        description="Turn a requirement into an HTML preview and a PPTX deck.")
+    sub = p.add_subparsers(dest="cmd")
+
+    pl = sub.add_parser("plan", help="outline or requirement -> deck.json")
+    pl.add_argument("outline", help="markdown/plain text file, or - for stdin")
+    pl.add_argument("-o", "--out", default="deck.json")
+    pl.add_argument("-t", "--title", default=None)
+    pl.add_argument("--command", default=None,
+                    help="shell command that prints deck JSON on stdout")
+    pl.add_argument("--timeout", type=int, default=180)
+    pl.add_argument("--max-repeats", type=int, default=2,
+                    dest="max_repeats")
+    pl.add_argument("-j", "--json", action="store_true",
+                    help="print a JSON summary on stdout instead of prose")
+    pl.add_argument("-q", "--quiet", action="store_true")
+    pl.set_defaults(func=_cmd_plan)
+
+    bd = sub.add_parser("build", help="deck.json -> html + pptx")
+    bd.add_argument("deck")
+    bd.add_argument("-o", "--out-dir", default="out", dest="out_dir")
+    bd.add_argument("--stem", default="deck")
+    bd.add_argument("--no-html", action="store_true")
+    bd.add_argument("--no-pptx", action="store_true")
+    bd.add_argument("--strict", action="store_true",
+                    help="fail instead of repairing an invalid spec")
+    bd.add_argument("--report", default=None,
+                    help="also write the QA report to this path")
+    bd.add_argument("-j", "--json", action="store_true",
+                    help="print a JSON summary on stdout instead of prose")
+    bd.add_argument("-q", "--quiet", action="store_true")
+    bd.set_defaults(func=_cmd_build)
+
+    qp = sub.add_parser("qa", help="re-check existing artefacts")
+    qp.add_argument("deck")
+    qp.add_argument("--html", default=None)
+    qp.add_argument("--pptx", default=None)
+    qp.set_defaults(func=_cmd_qa)
+
+    ic = sub.add_parser("icons", help="list or search Lucide icon names")
+    ic.add_argument("query", nargs="?", default=None)
+    ic.add_argument("-n", "--limit", type=int, default=40)
+    ic.set_defaults(func=_cmd_icons)
+    return p
+
+
+def main(argv=None):
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        parser.print_help()
+        return 2
+    if getattr(args, "no_html", False) and getattr(args, "no_pptx", False):
+        sys.stderr.write("req2deck: --no-html and --no-pptx leave nothing to do\n")
+        return 2
+    try:
+        return args.func(args)
+    except FileNotFoundError as exc:
+        sys.stderr.write("req2deck: %s\n" % exc)
+        return 2
+    except spec_mod.SpecError as exc:
+        sys.stderr.write("req2deck: %s\n" % exc)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

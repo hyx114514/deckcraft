@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "req2deck"
+version = "1.0.0"
+description = "Turn a requirement into an HTML preview and a standards-compliant PPTX deck from one shared display list."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "req2deck contributors" }]
+keywords = ["pptx", "powerpoint", "slides", "html", "llm", "agent", "dsh"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Office/Business :: Office Suites",
+]
+dependencies = ["python-pptx>=0.6.23"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.4"]
+
+[project.scripts]
+req2deck = "req2deck.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/"
+Source = "https://github.com/"
+
+[tool.setuptools]
+package-dir = { "" = "python" }
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.setuptools.package-data]
+req2deck = ["assets/icons/*.svg", "assets/icons/LICENSE"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py39"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

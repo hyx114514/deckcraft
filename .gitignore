@@ -1,0 +1,37 @@
+reports/
+*.log
+
+# Generated decks
+_out/
+_outline.md
+*.html
+*.pptx
+*.json
+!package.json
+!package-lock.json
+!examples/*.json
+
+# Screenshots and scratch from local verification
+_*.png
+_*.py
+_edgeprof/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
