@@ -9,7 +9,7 @@ description = "Turn a requirement into an HTML preview and a standards-compliant
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-authors = [{ name = "req2deck contributors" }]
+authors = [{ name = "hyx114514" }]
 keywords = ["pptx", "powerpoint", "slides", "html", "llm", "agent", "dsh"]
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -18,6 +18,11 @@ classifiers = [
   "Topic :: Office/Business :: Office Suites",
 ]
 dependencies = ["python-pptx>=0.6.23"]
+
+[project.urls]
+Homepage = "https://github.com/hyx114514/req2deck"
+Repository = "https://github.com/hyx114514/req2deck"
+Issues = "https://github.com/hyx114514/req2deck/issues"
 
 [project.optional-dependencies]
 dev = ["ruff>=0.4"]
