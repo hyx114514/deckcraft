@@ -56,6 +56,28 @@ network access and no font or asset downloads at build time.
 
 **As a DeepSeek Harness plugin**: see [dsh plugin](#deepseek-harness-plugin).
 
+### `can't open file 'run.py': No such file or directory`
+
+`run.py` is a path, not a command — it resolves relative to the current
+directory. Git Bash opens in your home directory, so this fails:
+
+```bash
+python run.py --help          # looks for C:\Users\<you>\run.py
+```
+
+`cd` into the checkout first, or use `git -C` / `bash` with an absolute path:
+
+```bash
+cd /c/Users/<you>/Tianxi/req2deck
+python run.py --help
+
+# or from anywhere, no cd:
+python /c/Users/<you>/Tianxi/req2deck/run.py --help
+```
+
+`pip install -e .` avoids the issue entirely by putting `req2deck` on `PATH`.
+Run `bash check.sh` from the checkout to test every path this project depends on.
+
 ---
 
 ## Use it in 30 seconds
@@ -359,6 +381,19 @@ python run.py build examples/deck.json -o out -j
 
 The Python suite uses only the standard library, so it runs anywhere Python does.
 
+The plugin suite imports `@deepseek-ai/dsh-tools` and `@deepseek-ai/schemastery`,
+which the harness provides as peers. From a bare clone those are not installed, so
+either `npm install --no-save @deepseek-ai/dsh-tools @deepseek-ai/schemastery`, or
+run the suite from an installed profile copy, which already resolves them:
+
+```bash
+cd ~/.dsh/profiles/web/node_modules/req2deck-dsh
+REQ2DECK_REPO=/c/Users/<you>/Tianxi/req2deck node test.mjs
+```
+
+`REQ2DECK_REPO` tells the pipeline tests where `run.py` lives, because from an
+installed copy the parent directory is the profile's `node_modules`.
+
 ### Layout of the repo
 
 ```
@@ -379,6 +414,7 @@ dsh-plugin/
   cordis.patch.yml the bundle binding
 tests/             the Python suite
 examples/          a complete hand-written spec
+check.sh           environment self-check: paths, python, dsh, git remote
 ```
 
 ---

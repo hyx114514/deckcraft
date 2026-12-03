@@ -24,7 +24,10 @@ import { fileURLToPath } from 'node:url'
 import * as plugin from './src/index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const repo = resolve(here, '..')
+// Normally the repo root, so the pipeline tests can find run.py. When the tests
+// run from an installed copy the parent is the profile's node_modules, so allow
+// pointing at a checkout explicitly.
+const repo = process.env.REQ2DECK_REPO || resolve(here, '..')
 
 const failures = []
 
