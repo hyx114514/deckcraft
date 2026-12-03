@@ -53,8 +53,15 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install the harness toolchain
-        run: npm install --no-save @deepseek-ai/dsh-tools @deepseek-ai/schemastery
+        run: npm install --no-save @deepseek-ai/dsh-tools@0.1.5-rc.2 @deepseek-ai/schemastery@3.18.2
+
+      - name: Install the CLI, which also proves the package installs
+        run: python -m pip install -e .
 
       - name: Check the plugin
         run: node dsh-plugin/test.mjs

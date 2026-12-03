@@ -11,19 +11,16 @@ candidate list degrades in a fixed order instead of silently repeating.
 """
 
 import json
-import os
 import re
 import subprocess
 
 try:
     from . import layouts
     from . import spec as spec_mod
-    from . import theme
     from . import icons
 except ImportError:
     import layouts
     import spec_mod
-    import theme
     import icons
 
 

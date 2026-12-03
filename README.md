@@ -33,18 +33,22 @@ and metadata. A failing deck exits non-zero.
 
 ## Install
 
-**Python only** (CLI + library):
+Not on PyPI or npm yet, so install from the repository.
+
+**Python only** (CLI + library), from a checkout:
 
 ```bash
-pip install req2deck
+git clone <this-repo-url> req2deck
+cd req2deck
+pip install -e .            # gives you the `req2deck` command
+# or skip the install entirely:
+python run.py --help
 ```
 
-**From a checkout** (no install step, useful for hacking):
+Or straight from the repo URL, once it is public:
 
 ```bash
-git clone https://github.com/YOUR-NAME/req2deck.git
-cd req2deck
-python run.py --help
+pip install "git+<this-repo-url>"
 ```
 
 Requires Python 3.9+ and `python-pptx`. The 2,491 bundled Lucide icons mean no
@@ -108,9 +112,12 @@ testable on its own.
 # from a local checkout — note the profile flag and the path spec
 dsh plugin --profile web add file:$(pwd)/dsh-plugin
 
-# or once published
-dsh plugin --profile web add req2deck-dsh
+# or straight from the repo, once it is public
+dsh plugin --profile web add "https://github.com/<owner>/req2deck.git#path:dsh-plugin"
 ```
+
+Install by path if you just want to try it: pnpm resolves `file:` locally, so the
+bundle is active immediately without publishing anything.
 
 `dsh plugin` is a thin pnpm forwarder: on success it appends any dependency
 declaring `dsh.bundle` to `dsh.profile.bundles` in the profile manifest, so the

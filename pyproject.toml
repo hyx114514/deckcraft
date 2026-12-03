@@ -20,14 +20,10 @@ classifiers = [
 dependencies = ["python-pptx>=0.6.23"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "ruff>=0.4"]
+dev = ["ruff>=0.4"]
 
 [project.scripts]
 req2deck = "req2deck.cli:main"
-
-[project.urls]
-Homepage = "https://github.com/"
-Source = "https://github.com/"
 
 [tool.setuptools]
 package-dir = { "" = "python" }
@@ -42,5 +38,7 @@ req2deck = ["assets/icons/*.svg", "assets/icons/LICENSE"]
 line-length = 88
 target-version = "py39"
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
+[tool.ruff.lint]
+# Pinned to pycodestyle's error classes plus pyflakes: real defects only, so the
+# gate stays stable as ruff widens its defaults. Style churn is not the goal.
+select = ["E4", "E7", "E9", "F"]

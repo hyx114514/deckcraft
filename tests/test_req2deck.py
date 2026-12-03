@@ -15,6 +15,7 @@ import unittest
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Import the checkout even when the package was not pip-installed first.
 sys.path.insert(0, os.path.join(ROOT, "python"))
 
 from req2deck import layouts, spec, theme  # noqa: E402
@@ -211,7 +212,7 @@ class PipelineTest(unittest.TestCase):
                       if re.match(r"ppt/slides/slide\d+\.xml$", n)]
 
         match = re.search(r'name="AIGC".*?<vt:lpwstr>(.*?)</vt:lpwstr>',
-                          custom, re.S)
+                          custom, re.DOTALL)
         self.assertIsNotNone(match, "custom.xml has no AIGC property")
 
         from html import unescape

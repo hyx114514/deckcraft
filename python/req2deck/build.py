@@ -17,7 +17,6 @@ try:
     from . import render_html
     from . import render_pptx
     from . import spec as spec_mod
-    from . import theme
 except ImportError:
     import geometry as g
     import layouts
@@ -25,7 +24,6 @@ except ImportError:
     import render_html
     import render_pptx
     import spec as spec_mod
-    import theme
 
 
 class BuildError(RuntimeError):

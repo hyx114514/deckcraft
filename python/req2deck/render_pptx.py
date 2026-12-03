@@ -6,9 +6,7 @@ stay charts. Nothing is rasterised.
 """
 
 import os
-import re
 import shutil
-import tempfile
 import zipfile
 
 from lxml import etree
@@ -471,9 +469,6 @@ _REL_ENTRY = ('<Relationship Id="rIdAigcCustomProps" '
 
 def write_aigc_metadata(path):
     """Inject docProps/custom.xml and register it in the package."""
-    import re
-    import zipfile
-
     payload = AIGC_PAYLOAD.replace("&", "&amp;").replace("<", "&lt;").replace(
         ">", "&gt;").replace('"', "&quot;")
     custom = _CUSTOM_XML % payload

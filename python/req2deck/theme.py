@@ -77,8 +77,8 @@ def _hls(color):
     return colorsys.rgb_to_hls(r, g, b)
 
 
-def _from_hls(h, l, s):
-    r, g, b = colorsys.hls_to_rgb(h % 1.0, max(0.0, min(1.0, l)),
+def _from_hls(h, light, s):
+    r, g, b = colorsys.hls_to_rgb(h % 1.0, max(0.0, min(1.0, light)),
                                   max(0.0, min(1.0, s)))
     return rgb_to_hex((r * 255, g * 255, b * 255))
 

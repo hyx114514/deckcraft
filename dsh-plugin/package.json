@@ -24,11 +24,6 @@
     "deck"
   ],
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/YOUR-NAME/req2deck.git",
-    "directory": "dsh-plugin"
-  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
