@@ -35,11 +35,13 @@ and metadata. A failing deck exits non-zero.
 
 ## Install
 
-The DeepSeek Harness bundle is on npm as
-[`req2deck-dsh`](https://www.npmjs.com/package/req2deck-dsh). The Python side is
-not on PyPI yet, so install it from this repository.
+**Python** (CLI + library):
 
-**Python only** (CLI + library), from a checkout:
+```bash
+pip install req2deck        # the `req2deck` command, plus the importable library
+```
+
+From a checkout, if you want to work on it:
 
 ```bash
 git clone https://github.com/hyx114514/req2deck.git req2deck
@@ -49,16 +51,12 @@ pip install -e .            # gives you the `req2deck` command
 python run.py --help
 ```
 
-Or straight from the repo URL:
-
-```bash
-pip install "git+https://github.com/hyx114514/req2deck.git"
-```
-
 Requires Python 3.9+ and `python-pptx`. The 2,491 bundled Lucide icons mean no
 network access and no font or asset downloads at build time.
 
-**As a DeepSeek Harness plugin**: see [dsh plugin](#deepseek-harness-plugin).
+**As a DeepSeek Harness plugin**: the bundle is on npm as
+[`req2deck-dsh`](https://www.npmjs.com/package/req2deck-dsh); see
+[dsh plugin](#deepseek-harness-plugin).
 
 ### `can't open file 'run.py': No such file or directory`
 
