@@ -13,7 +13,20 @@ Python CLI: it validates paths, spawns the CLI, and renders the JSON it prints.
 
 ## Install
 
+The bundle is a shell over the Python pipeline, so install that first:
+
 ```bash
+# the Python CLI and library, straight from the repository
+pip install "git+https://github.com/hyx114514/req2deck.git"
+```
+
+Then install the bundle itself, from the plugin index or a checkout:
+
+```bash
+# from the repository
+dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh-plugin"
+
+# or from a local checkout
 dsh plugin --profile web add file:/absolute/path/to/req2deck/dsh-plugin
 ```
 
@@ -22,7 +35,8 @@ tools and no agent-preset edit is required.
 
 ## Configure
 
-The plugin needs to find the Python side. Edit
+The plugin needs to find the Python side. With the `pip install` above, the
+default `python -m req2deck` already works. To use a checkout instead, edit
 `~/.dsh/profiles/web/cordis.patch.yml`:
 
 ```yaml
