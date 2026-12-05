@@ -16,13 +16,15 @@ Python CLI: it validates paths, spawns the CLI, and renders the JSON it prints.
 The bundle is a shell over the Python pipeline, so install that first:
 
 ```bash
-# the Python CLI and library, straight from the repository
-pip install "git+https://github.com/hyx114514/req2deck.git"
+pip install req2deck
 ```
 
-Then install the bundle itself, from the plugin index or a checkout:
+Then install the bundle itself, from npm, the plugin index, or a checkout:
 
 ```bash
+# from npm
+dsh plugin --profile web add req2deck-dsh
+
 # from the repository
 dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh-plugin"
 

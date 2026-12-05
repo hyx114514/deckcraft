@@ -79,6 +79,20 @@ function invocation(config) {
 }
 
 /**
+ * Turn a missing engine into an instruction. The interpreter's own traceback
+ * names nothing the user can act on, and the tool result is the only place
+ * they will see it.
+ * @param detail - the child process's stderr or stdout.
+ * @returns a sentence to append, or an empty string when it does not apply.
+ */
+function engineHint(detail) {
+  if (!/No module named ['"]?req2deck/.test(detail)
+    && !/ModuleNotFoundError: No module named ['"]?req2deck/.test(detail)) return ''
+  return '\n\nThe req2deck Python package is not installed for this interpreter.'
+    + ' Run `pip install req2deck`, or set pythonDir to a checkout that holds run.py.'
+}
+
+/**
  * Run the CLI and resolve with stdout, or reject with a message that carries
  * the CLI's own stderr so the model sees the real cause.
  * @param call - interpreter and argument prefix.
@@ -98,7 +112,7 @@ function runCli(call, args, timeoutMs, cwd) {
         const err = String(stderr ?? '')
         if (error) {
           const detail = err.trim() || out.trim() || error.message
-          reject(new Error(`req2deck exited with ${error.code ?? 'an error'}: ${detail}`))
+          reject(new Error(`req2deck exited with ${error.code ?? 'an error'}: ${detail}${engineHint(detail)}`))
           return
         }
         resolvePromise({ stdout: out, stderr: err })
@@ -143,7 +157,7 @@ function runWithStdin(call, args, input, timeoutMs, cwd) {
         return
       }
       const detail = stderr.trim() || stdout.trim() || `exit code ${code}`
-      reject(new Error(`req2deck plan failed: ${detail}`))
+      reject(new Error(`req2deck plan failed: ${detail}${engineHint(detail)}`))
     })
 
     child.stdin.on('error', () => {})

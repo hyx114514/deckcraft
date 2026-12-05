@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "req2deck",
-    "description": "把需求或 Markdown 大纲变成 HTML 预览和符合规范的 PPTX 幻灯片。四个工具：deck_plan、deck_build、deck_qa、deck_icons。需要先安装 req2deck Python CLI（从仓库 pip install）。",
+    "description": "把需求或 Markdown 大纲变成 HTML 预览和符合规范的 PPTX 幻灯片。四个工具：deck_plan、deck_build、deck_qa、deck_icons。需要先安装 req2deck Python CLI（pip install req2deck）。",
     "detail": "docs/DETAIL.zh.md"
   }
 }
