@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "req2deck",
-    "description": "把需求或 Markdown 大纲变成 HTML 预览和符合规范的 PPTX 幻灯片。四个工具：deck_plan、deck_build、deck_qa、deck_icons。"
+    "description": "把需求或 Markdown 大纲变成 HTML 预览和符合规范的 PPTX 幻灯片。四个工具：deck_plan、deck_build、deck_qa、deck_icons。",
+    "detail": "docs/DETAIL.zh.md"
   }
 }
