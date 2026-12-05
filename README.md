@@ -35,7 +35,9 @@ and metadata. A failing deck exits non-zero.
 
 ## Install
 
-Not on PyPI or npm yet, so install from the repository.
+The DeepSeek Harness bundle is on npm as
+[`req2deck-dsh`](https://www.npmjs.com/package/req2deck-dsh). The Python side is
+not on PyPI yet, so install it from this repository.
 
 **Python only** (CLI + library), from a checkout:
 
