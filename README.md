@@ -139,6 +139,9 @@ testable on its own.
 is not enough: `spawnSync` needs a `pnpm.cmd` to exist, so use `npm i -g pnpm`.
 
 ```bash
+# from npm
+dsh plugin --profile web add req2deck-dsh
+
 # from a local checkout — note the profile flag and the path spec
 dsh plugin --profile web add file:$(pwd)/dsh-plugin
 
