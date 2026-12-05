@@ -67,6 +67,16 @@
       },
       "versions": [
         {
+          "version": "1.2.1",
+          "publishTimestamp": 1796442574,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/hyx114514/req2deck",
+            "commit": "b316d7e7cd4049c889be4fb555751b37a316026d",
+            "path": "dsh-plugin"
+          }
+        },
+        {
           "version": "1.1.1",
           "publishTimestamp": 1796441001,
           "source": {
