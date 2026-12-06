@@ -38,8 +38,15 @@ and metadata. A failing deck exits non-zero.
 **Python** (CLI + library):
 
 ```bash
-pip install req2deck        # the `req2deck` command, plus the importable library
+# from the release, until PyPI publishing is unblocked
+pip install https://github.com/hyx114514/req2deck/releases/download/v1.4.0/req2deck-1.4.0-py3-none-any.whl
+
+# or straight from the tag
+pip install "git+https://github.com/hyx114514/req2deck.git@v1.4.0"
 ```
+
+`pip install req2deck` will work once 1.4.0 reaches PyPI; the 1.1.1 there is an
+older build.
 
 From a checkout, if you want to work on it:
 
