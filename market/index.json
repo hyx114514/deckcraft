@@ -40,8 +40,8 @@
         "zh": "req2deck"
       },
       "description": {
-        "en": "Four deck tools over the req2deck CLI: plan a spec, build HTML and PPTX, re-run the gate, and look up Lucide icon names.",
-        "zh": "四个工具，背后是 req2deck CLI：生成 spec、构建 HTML 与 PPTX、重跑质检、查询 Lucide 图标名。"
+        "en": "Five deck tools over the req2deck CLI: plan a spec, build HTML and PPTX, re-run the gate, look up icons, and list the ten visual styles.",
+        "zh": "五个工具，背后是 req2deck CLI：生成 spec、构建 HTML 与 PPTX、重跑质检、查询图标、列出十种视觉风格。"
       },
       "icon": "icon.svg",
       "author": "hyx114514",

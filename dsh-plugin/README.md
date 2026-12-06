@@ -6,10 +6,29 @@ Python CLI: it validates paths, spawns the CLI, and renders the JSON it prints.
 
 | Tool | What it does |
 | --- | --- |
-| `deck_plan` | Requirement or markdown outline → spec JSON. |
-| `deck_build` | Spec → `deck.html` + `deck.pptx` + gate report, in one pass. |
-| `deck_qa` | Re-run the 19-check gate against artefacts already on disk. |
+| `deck_plan` | Requirement or markdown outline → spec JSON. Takes a `style`. |
+| `deck_build` | Spec → `deck.html` + `deck.pptx` + gate report. Takes a `style` override. |
+| `deck_qa` | Re-run the gate against artefacts already on disk and compare them to the spec. |
 | `deck_icons` | Search 2,491 bundled Lucide icon names. |
+| `deck_styles` | List the 10 visual styles (palette, light/dark, what each suits). |
+
+## Styles
+
+Ten named styles cover the briefs that keep coming up: `business`, `minimal`,
+`academic`, `tech`, `engineer`, `warm`, `nature`, `editorial`, `vivid`, `rose`.
+Each maps to one of 16 palettes, and every palette is contrast-checked at build
+time. Pass `style` to `deck_plan` (and optionally to `deck_build` to override
+what the spec already has), or set it by hand:
+
+```json
+{ "theme": { "style": "tech" }, "slides": [ ... ] }
+```
+
+An explicit palette still wins when a deck needs exact brand colours:
+
+```json
+{ "theme": { "dominant": "#17365D", "accent": "#2E86AB", "mode": "light" } }
+```
 
 ## Install
 
@@ -32,7 +51,7 @@ dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh
 dsh plugin --profile web add file:/absolute/path/to/req2deck/dsh-plugin
 ```
 
-The bundle is registered on the global tool layer, so every agent sees the four
+The bundle is registered on the global tool layer, so every agent sees the five
 tools and no agent-preset edit is required.
 
 ## Configure

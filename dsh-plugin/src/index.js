@@ -224,6 +224,12 @@ export function apply(ctx, config) {
           'Route the outline through the external planner command instead of the offline parser.',
         default: false,
       },
+      style: {
+        type: 'string',
+        description:
+          'Visual style id from deck_styles, for example "business", "tech" or "minimal". ' +
+          'Omit for the default academic palette.',
+      },
     },
     output: {
       schema: {
@@ -250,6 +256,7 @@ export function apply(ctx, config) {
       const cliArgs = ['plan', '-', '-o', specPath, '-j',
         '--max-repeats', String(maxRepeats)]
       if (args.title) cliArgs.push('--title', args.title)
+      if (args.style) cliArgs.push('--style', args.style)
       if (args.useLlm) {
         if (!config.plannerCommand) {
           throw new Error('useLlm=true needs plannerCommand in the req2deck plugin config')
@@ -303,6 +310,12 @@ export function apply(ctx, config) {
         description: 'Fail on an invalid spec instead of repairing it in place.',
         default: false,
       },
+      style: {
+        type: 'string',
+        description:
+          'Override the spec visual style for this build, for example "tech". ' +
+          'Use deck_styles to list the ids.',
+      },
     },
     output: {
       schema: {
@@ -335,6 +348,7 @@ export function apply(ctx, config) {
       const cliArgs = ['build', specPath, '-o', stage, '--stem', stem, '-j']
       if (args.pptxOnly) cliArgs.push('--no-html')
       if (args.strict) cliArgs.push('--strict')
+      if (args.style) cliArgs.push('--style', args.style)
 
       const { stdout } = await runCli(invocation(config), cliArgs, BUILD_TIMEOUT_MS, root)
       const summary = parseJsonLine(stdout, 'build')
@@ -427,6 +441,57 @@ export function apply(ctx, config) {
         throw new Error(`req2deck qa produced no report: ${stderr.trim() || `exit code ${code}`}`)
       }
       return { passed: code === 0, report }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'deck_styles',
+    description:
+      'List the visual styles a deck can use: palette, light or dark, and what each suits. ' +
+      'Call it when the user asks for a look ("tech", "minimal", "warm", "black and white") ' +
+      'and pass the chosen id to deck_plan or deck_build as style.',
+    parameters: {},
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          styles: {
+            type: 'array',
+            required: true,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                id: { type: 'string', required: true },
+                label: { type: 'string', required: true },
+                labelEn: { type: 'string', required: true },
+                use: { type: 'string', required: true },
+                mode: { type: 'string', required: true },
+              },
+            },
+          },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: value.styles
+          .map((s) => `${s.id} — ${s.label} (${s.mode}): ${s.use}`)
+          .join('\n'),
+      }],
+    },
+    async execute() {
+      const { stdout } = await runCli(invocation(config), ['styles', '-j'], ICON_TIMEOUT_MS, root)
+      const summary = parseJsonLine(stdout, 'styles')
+      return {
+        styles: (summary.styles || []).map((s) => ({
+          id: s.id,
+          label: s.label,
+          labelEn: s.labelEn || '',
+          use: s.use || '',
+          mode: s.mode || '',
+        })),
+      }
     },
   }))
 

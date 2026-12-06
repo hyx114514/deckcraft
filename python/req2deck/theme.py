@@ -192,6 +192,42 @@ PRESETS = {
     "midnight-teal": {"dominant": "#0E3B43", "accent": "#E8A33D", "mode": "dark"},
     "carbon-lime":   {"dominant": "#1C2A2E", "accent": "#9BC53D", "mode": "dark"},
     "indigo-amber":  {"dominant": "#232B52", "accent": "#F0A93B", "mode": "dark"},
+    # The second batch leans on briefs that keep coming up: a corporate blue,
+    # a near-monochrome, two dark "engineering" palettes and a warm paper look.
+    "corporate-blue": {"dominant": "#17365D", "accent": "#2E86AB", "mode": "light"},
+    "mono-slate":    {"dominant": "#2A2F36", "accent": "#C8A35A", "mode": "light"},
+    "warm-sand":     {"dominant": "#4A3B2A", "accent": "#C98B2E", "mode": "light"},
+    "rose-clay":     {"dominant": "#5B2B36", "accent": "#C9704A", "mode": "light"},
+    "ocean-teal":    {"dominant": "#0B3B49", "accent": "#E0A33E", "mode": "light"},
+    "paper-ink":     {"dominant": "#232323", "accent": "#B23A2E", "mode": "light"},
+    "graphite-cyan": {"dominant": "#16222B", "accent": "#35C4C9", "mode": "dark"},
+    "plum-neon":     {"dominant": "#241A33", "accent": "#E069C6", "mode": "dark"},
+}
+
+# User-facing styles: a name someone can ask for in a sentence, mapped to the
+# palette that answers it. `preset` stays the low-level knob; a spec may use
+# either, and an explicit colour pair still overrides both.
+STYLES = {
+    "business": {"preset": "corporate-blue", "zh": "商务蓝",
+                 "en": "Business blue", "use": "汇报、客户提案、季度复盘"},
+    "minimal": {"preset": "mono-slate", "zh": "极简灰",
+                "en": "Minimal grey", "use": "内部分享、评审、少装饰"},
+    "academic": {"preset": "ink-brass", "zh": "学院墨",
+                 "en": "Academic ink", "use": "研究报告、方法论、长文"},
+    "tech": {"preset": "graphite-cyan", "zh": "科技深色",
+             "en": "Tech dark", "use": "技术方案、架构、产品发布"},
+    "engineer": {"preset": "carbon-lime", "zh": "终端绿",
+                 "en": "Terminal lime", "use": "开发者文档、代码讲解"},
+    "warm": {"preset": "warm-sand", "zh": "暖砂",
+             "en": "Warm sand", "use": "品牌故事、市场活动、复盘"},
+    "nature": {"preset": "forest-copper", "zh": "自然绿",
+               "en": "Nature green", "use": "可持续、农业、户外"},
+    "editorial": {"preset": "paper-ink", "zh": "纸墨",
+                  "en": "Paper ink", "use": "评论、专栏、黑白排版"},
+    "vivid": {"preset": "indigo-amber", "zh": "靛夜",
+              "en": "Indigo night", "use": "发布会、创意提案"},
+    "rose": {"preset": "rose-clay", "zh": "玫瑰陶",
+             "en": "Rose clay", "use": "品牌、生活方式、消费"},
 }
 
 
@@ -202,14 +238,59 @@ def preset(name):
     return dict(PRESETS[name])
 
 
+def style(name):
+    """Look up a user-facing style by id."""
+    key = str(name or "").strip().lower().replace(" ", "-")
+    if key not in STYLES:
+        raise KeyError("unknown style %r (available: %s)"
+                       % (name, ", ".join(sorted(STYLES))))
+    return dict(STYLES[key])
+
+
+def preset_for(theme):
+    """Resolve the palette preset a theme asks for, accepting a style name.
+
+    `{"style": "tech"}`, `{"preset": "carbon-lime"}` and `{}` all work; an
+    explicit preset wins over a style when both are present.
+    """
+    theme = theme or {}
+    if theme.get("preset"):
+        return theme["preset"]
+    if theme.get("style"):
+        return style(theme["style"])["preset"]
+    return "ink-brass"
+
+
 def resolve(spec_theme):
-    """Accept a preset name, an explicit pair, or both and return the palette."""
-    spec_theme = spec_theme or {"preset": "ink-brass"}
-    if spec_theme.get("preset"):
-        base = preset(spec_theme["preset"])
-    else:
-        base = {"dominant": "#16303F", "accent": "#B98A2F", "mode": "light"}
+    """Accept a preset name, a style name, an explicit pair, or a mix."""
+    spec_theme = spec_theme or {}
+    base = preset(preset_for(spec_theme))
+    if spec_theme.get("style"):
+        base["style"] = str(spec_theme["style"])
     for key in ("dominant", "accent", "mode"):
         if spec_theme.get(key):
             base[key] = spec_theme[key]
-    return derive(base["dominant"], base["accent"], base["mode"])
+    pal = derive(base["dominant"], base["accent"], base["mode"])
+    if "style" in base:
+        pal["style"] = base["style"]
+        pal["style_preset"] = preset(preset_for(spec_theme))["dominant"]
+    return pal
+
+
+def catalog():
+    """The list a UI or an agent shows when someone asks for a style."""
+    rows = []
+    for name in sorted(STYLES):
+        entry = STYLES[name]
+        palette = derive(**preset(entry["preset"]))
+        rows.append({
+            "id": name,
+            "label": entry["zh"],
+            "labelEn": entry["en"],
+            "use": entry["use"],
+            "preset": entry["preset"],
+            "mode": palette["mode"],
+            "dominant": palette["dominant"],
+            "accent": palette["accent"],
+        })
+    return rows

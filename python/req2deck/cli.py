@@ -22,12 +22,14 @@ try:
     from . import planner
     from . import qa
     from . import spec as spec_mod
+    from . import theme
 except ImportError:
     from build import BuildError, build as build_deck
     import icons
     import planner
     import qa
     import spec as spec_mod
+    import theme
 
 
 def _force_utf8():
@@ -61,6 +63,18 @@ def _read(path):
         return fh.read()
 
 
+def _apply_style(doc, style_name):
+    """Stamp a style onto the spec; return an error message or None."""
+    if not style_name:
+        return None
+    try:
+        entry = theme.style(style_name)
+    except KeyError as exc:
+        return str(exc.args[0] if exc.args else exc)
+    doc["theme"] = {"style": style_name}
+    return None
+
+
 def _cmd_plan(args):
     text = _read(args.outline)
     if not text.strip():
@@ -80,6 +94,11 @@ def _cmd_plan(args):
         sys.stderr.write("req2deck: planning failed: %s\n" % exc)
         return 3
 
+    style_error = _apply_style(doc, args.style)
+    if style_error:
+        sys.stderr.write("req2deck: %s\n" % style_error)
+        return 2
+
     problems = spec_mod.validate(doc)
     for problem in problems:
         sys.stderr.write("req2deck: %s\n" % problem)
@@ -95,6 +114,10 @@ def _cmd_plan(args):
 
 def _cmd_build(args):
     doc = spec_mod.load(args.deck)
+    style_error = _apply_style(doc, args.style)
+    if style_error:
+        sys.stderr.write("req2deck: %s\n" % style_error)
+        return 2
     try:
         paths, report = build_deck(
             doc, args.out_dir, stem=args.stem, html=not args.no_html,
@@ -163,6 +186,21 @@ def _cmd_icons(args):
     return 0
 
 
+def _cmd_styles(args):
+    rows = theme.catalog()
+    if args.json:
+        _emit({"styles": rows}, True, "")
+        return 0
+    if args.quiet:
+        for row in rows:
+            sys.stdout.write(row["id"] + "\n")
+        return 0
+    for row in rows:
+        sys.stdout.write("%-10s %-5s %-10s %s\n"
+                         % (row["id"], row["mode"], row["label"], row["use"]))
+    return 0
+
+
 def _parser():
     p = argparse.ArgumentParser(
         prog="req2deck",
@@ -178,6 +216,9 @@ def _parser():
     pl.add_argument("--timeout", type=int, default=180)
     pl.add_argument("--max-repeats", type=int, default=2,
                     dest="max_repeats")
+    pl.add_argument("--style", default=None,
+                    help="visual style, e.g. business / tech / minimal "
+                         "(see `req2deck styles`)")
     pl.add_argument("-j", "--json", action="store_true",
                     help="print a JSON summary on stdout instead of prose")
     pl.add_argument("-q", "--quiet", action="store_true")
@@ -193,6 +234,9 @@ def _parser():
                     help="fail instead of repairing an invalid spec")
     bd.add_argument("--report", default=None,
                     help="also write the QA report to this path")
+    bd.add_argument("--style", default=None,
+                    help="override the spec's visual style "
+                         "(see `req2deck styles`)")
     bd.add_argument("-j", "--json", action="store_true",
                     help="print a JSON summary on stdout instead of prose")
     bd.add_argument("-q", "--quiet", action="store_true")
@@ -208,6 +252,13 @@ def _parser():
     ic.add_argument("query", nargs="?", default=None)
     ic.add_argument("-n", "--limit", type=int, default=40)
     ic.set_defaults(func=_cmd_icons)
+
+    st = sub.add_parser("styles", help="list the visual styles a spec can use")
+    st.add_argument("-j", "--json", action="store_true",
+                    help="print the catalog as JSON")
+    st.add_argument("-q", "--quiet", action="store_true",
+                    help="print ids only, one per line")
+    st.set_defaults(func=_cmd_styles)
     return p
 
 

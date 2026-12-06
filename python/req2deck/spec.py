@@ -310,6 +310,10 @@ def validate(doc, base_dir=None):
     """Return a list of human-readable problems, each tagged with a page."""
     problems = []
     base_dir = base_dir or os.getcwd()
+    try:
+        theme_of(doc)
+    except KeyError as exc:
+        problems.append("theme: %s" % (exc.args[0] if exc.args else exc))
     slides = doc["slides"]
     seen_singleton = {}
     for i, slide in enumerate(slides):

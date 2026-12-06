@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.0
+
+- **Ten named styles, sixteen palettes.** `business`, `minimal`, `academic`,
+  `tech`, `engineer`, `warm`, `nature`, `editorial`, `vivid`, `rose` each map to
+  a curated palette; the eight original presets remain and are joined by
+  `corporate-blue`, `mono-slate`, `warm-sand`, `rose-clay`, `ocean-teal`,
+  `paper-ink`, `graphite-cyan` and `plum-neon`. Every palette is still checked
+  for 4.5:1 body contrast when it is built, and the test suite asserts it.
+- **Switch a deck's look without touching its content.** A spec may say
+  `{"theme": {"style": "tech"}}`; `req2deck plan --style` records it and
+  `req2deck build --style` overrides it for one build. An explicit
+  `dominant`/`accent`/`mode` still wins, so brand colours are never lost.
+- **New `req2deck styles` command** (`-j` for JSON, `-q` for ids) and a fifth
+  plugin tool, **`deck_styles`**, which lists id, label, light/dark and intended
+  use so an agent can answer "make it dark and technical" itself.
+- `deck_plan` and `deck_build` take an optional `style`; the build reports the
+  palette it resolved.
+
 ## 1.3.1
 
 - **The package's `__init__.py` and `__main__.py` are in the repository at last.**

@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -97,10 +97,10 @@ await test('Config rejects a wrong type instead of passing it through', () => {
 
 // ── registration contract ──────────────────────────────────────────────────
 
-await test('apply registers all four tools', () => {
+await test('apply registers all five tools', () => {
   load({})
   assert.deepEqual([...registered.keys()].sort(),
-    ['deck_build', 'deck_icons', 'deck_plan', 'deck_qa'])
+    ['deck_build', 'deck_icons', 'deck_plan', 'deck_qa', 'deck_styles'])
 })
 
 await test('every tool declares an output schema and a render function', () => {
@@ -315,6 +315,30 @@ if (hasPython()) {
       { query: 'chart', limit: 5 }, {})
     assert.ok(names.length > 0)
     assert.ok(names.every((n) => n.includes('chart')))
+  })
+
+  await test('deck_styles lists the catalogue', async () => {
+    const { styles } = await registered.get('deck_styles').execute({}, {})
+    assert.ok(styles.length >= 10, `only ${styles.length} styles`)
+    const ids = styles.map((s) => s.id)
+    assert.ok(ids.includes('tech') && ids.includes('business'))
+    assert.ok(styles.every((s) => s.label && s.use && ['light', 'dark'].includes(s.mode)))
+  })
+
+  await test('deck_plan writes the requested style into the spec', async () => {
+    const styled = await registered.get('deck_plan').execute(
+      { outline, out: 'styled.json', style: 'tech' }, {})
+    const doc = JSON.parse(readFileSync(styled.specPath, 'utf8'))
+    assert.deepEqual(doc.theme, { style: 'tech' })
+  })
+
+  await test('deck_build honours a style override', async () => {
+    const styled = await registered.get('deck_build').execute(
+      { specPath: plan.specPath, outDir: 'styled-out', stem: 'deck', style: 'tech' }, {})
+    assert.equal(styled.passed, true, styled.report)
+    const html = readFileSync(styled.htmlPath, 'utf8')
+    // graphite-cyan is a dark palette; the page background token must be dark.
+    assert.match(html, /#0[dD]1117/, 'the tech palette did not reach the HTML')
   })
 
   rmSync(work, { recursive: true, force: true })

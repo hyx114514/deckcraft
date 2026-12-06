@@ -6,7 +6,7 @@ Turn a requirement into an HTML preview **and** a standards-compliant PPTX
 deck, from one shared geometry model — so the preview you approve *is* the deck
 you ship.
 
-Ships as a **DeepSeek Harness bundle** (four model-facing tools), a **CLI**, and
+Ships as a **DeepSeek Harness bundle** (five model-facing tools), a **CLI**, and
 a **Python library**. MIT.
 
 ```
@@ -118,17 +118,45 @@ closing page. `###` under a heading produces a card grid.
 
 ## DeepSeek Harness plugin
 
-The bundle registers four tools the model can call. It deliberately owns **no**
+The bundle registers five tools the model can call, including a style catalogue. It deliberately owns **no**
 layout logic — it validates paths, spawns the Python CLI, and turns the JSON the
 CLI prints into text the model can read. One implementation of the deck rules,
 testable on its own.
 
 | Tool | What it does |
 | --- | --- |
-| `deck_plan` | Requirement or outline → spec JSON. Pass `useLlm` to route through a planner command. |
-| `deck_build` | Spec → HTML + PPTX + gate report, in one pass. |
-| `deck_qa` | Re-run the gate against artefacts already on disk. |
+| `deck_plan` | Requirement or outline → spec JSON. Pass `useLlm` to route through a planner command, `style` to pick a look. |
+| `deck_build` | Spec → HTML + PPTX + gate report, in one pass. `style` overrides the spec. |
+| `deck_qa` | Re-run the gate against artefacts on disk and check them against the spec. |
 | `deck_icons` | Search 2,491 Lucide names, so a hand-written spec uses a real icon. |
+| `deck_styles` | List the visual styles with their palette, mode and intended use. |
+
+### Styles
+
+Ten named styles map onto sixteen palettes; every palette is contrast-checked
+when the deck is built.
+
+| Style | Look | Suits |
+| --- | --- | --- |
+| `business` | corporate blue | 汇报、提案、季度复盘 |
+| `minimal` | near-monochrome grey | 内部评审、少装饰 |
+| `academic` | ink and brass | 研究报告、方法论 |
+| `tech` | graphite + cyan, dark | 技术方案、架构、发布 |
+| `engineer` | terminal lime, dark | 开发者文档、代码讲解 |
+| `warm` | sand and amber | 品牌故事、市场活动 |
+| `nature` | forest green | 可持续、农业、户外 |
+| `editorial` | black paper, red accent | 评论、专栏、黑白排版 |
+| `vivid` | indigo night, amber | 发布会、创意提案 |
+| `rose` | rose clay | 品牌、生活方式、消费 |
+
+```bash
+req2deck styles                       # list them
+req2deck plan outline.md --style tech  # plan with a style
+req2deck build deck.json --style warm  # override at build time
+```
+
+In a spec, `{"theme": {"style": "tech"}}` does the same; an explicit
+`dominant`/`accent`/`mode` still wins when exact brand colours are required.
 
 ### Install into a profile
 
@@ -428,7 +456,7 @@ python/req2deck/
   render_pptx.py   display list -> PPTX via python-pptx
   qa.py            the 19 checks
 dsh-plugin/
-  src/index.js     the Cordis plugin: four tools over the CLI
+  src/index.js     the Cordis plugin: five tools over the CLI
   cordis.patch.yml the bundle binding
 tests/             the Python suite
 examples/          a complete hand-written spec
