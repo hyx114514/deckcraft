@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.1
+
+- **The package's `__init__.py` and `__main__.py` are in the repository at last.**
+  `.gitignore` carried a `_*.py` scratch rule that also matched every dunder
+  file, so the package had never been committed: a checkout (or a
+  `pip install git+...`) produced a namespace package where
+  `python -m req2deck` failed with "No module named req2deck.__main__" while the
+  working tree and the PyPI wheel were fine. The rule now excludes
+  `__init__.py`/`__main__.py`, and the wheel test in CI covers the module entry.
+
 ## 1.3.0
 
 Everything here comes from the review that tried to break the pipeline. Each

@@ -15,7 +15,12 @@ _outline.md
 
 # Screenshots and scratch from local verification
 _*.png
+# Scratch modules, but never the package's dunder files: `_*.py` matches
+# __init__.py and __main__.py too, which silently kept the package out of the
+# repository (a source install then only worked as a namespace package).
 _*.py
+!__init__.py
+!__main__.py
 _edgeprof/
 
 # Python
