@@ -68,7 +68,7 @@ def _apply_style(doc, style_name):
     if not style_name:
         return None
     try:
-        entry = theme.style(style_name)
+        theme.style(style_name)
     except KeyError as exc:
         return str(exc.args[0] if exc.args else exc)
     doc["theme"] = {"style": style_name}
