@@ -42,20 +42,34 @@ MIN_TEXT = pt(11.0)
 
 
 def wrap_text(value, size, width, max_lines=None, spacing=0.0):
-    """Pre-wrap to the box width so both backends break identically."""
-    lines, _ = g.wrap(value, size, width, spacing, max_lines)
-    return "\n".join(lines)
+    """Pre-wrap to the box width so both backends break identically.
+
+    Returns (text, dropped) where dropped counts lines that did not fit; the
+    caller must report them instead of letting the text vanish.
+    """
+    lines, dropped = g.wrap(value, size, width, spacing, max_lines)
+    return "\n".join(lines), dropped
 
 
 def text(s, box, value, color, size=14.5, weight=400, align="left",
          valign="top", line_height=1.6, spacing=0.0, italic=False,
          max_lines=None, wrap=True, opacity=1.0, name=None):
     """Add a text frame, pre-wrapped to its own width unless told otherwise."""
-    body = wrap_text(value, size, box[2], max_lines, spacing) if wrap else value
-    return s.add(g.Text(box, body, size=size, weight=weight, color=color,
+    if wrap:
+        body, dropped = wrap_text(value, size, box[2], max_lines, spacing)
+    else:
+        body, dropped = value, 0
+    prim = s.add(g.Text(box, body, size=size, weight=weight, color=color,
                         align=align, valign=valign, line_height=line_height,
                         spacing=spacing, italic=italic, max_lines=max_lines,
                         opacity=opacity, name=name))
+    if dropped:
+        s.truncations.append({
+            "field": name or (str(value)[:40] or "text"),
+            "dropped": dropped,
+            "text": str(value),
+        })
+    return prim
 
 
 def header(s, pal, title, kicker=None, lead=None, dark=False, lead_w=880.0,

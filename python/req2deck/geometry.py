@@ -177,13 +177,17 @@ class Table(Prim):
 class Slide(object):
     """One page: a background fill plus an ordered primitive list."""
 
-    __slots__ = ("background", "prims", "notes", "name")
+    __slots__ = ("background", "prims", "notes", "name", "truncations")
 
     def __init__(self, background="#FFFFFF", name=None):
         self.background = background
         self.prims = []
         self.notes = ""
         self.name = name
+        # Every text frame that lost characters to its line budget records it
+        # here, so the build can name the page and the field instead of
+        # reporting a bare count.
+        self.truncations = []
 
     def add(self, prim):
         self.prims.append(prim)

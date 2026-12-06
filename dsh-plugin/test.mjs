@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -164,7 +164,8 @@ await test('deck_build refuses a spec that does not exist', async () => {
 
 await test('deck_qa refuses a spec that does not exist', async () => {
   await assert.rejects(
-    () => registered.get('deck_qa').execute({ specPath: 'no-such-deck.json' }, {}),
+    () => registered.get('deck_qa').execute(
+      { specPath: 'no-such-deck.json', pptxPath: 'some.pptx' }, {}),
     /spec not found/,
   )
 })
@@ -189,6 +190,14 @@ await test('a pythonDir without run.py fails with an actionable message', async 
   await assert.rejects(
     () => registered.get('deck_icons').execute({ query: 'chart' }, {}),
     /no run\.py/,
+  )
+})
+
+await test('deck_qa refuses to certify a spec without artefacts', async () => {
+  load({ pythonDir: repo, python: 'python' })
+  await assert.rejects(
+    () => registered.get('deck_qa').execute({ specPath: 'deck.json' }, {}),
+    /at least one of pptxPath or htmlPath/,
   )
 })
 
@@ -219,6 +228,7 @@ if (hasPython()) {
   ].join('\n')
 
   let plan
+  let built
 
   await test('deck_plan writes a spec and returns its path', async () => {
     plan = await registered.get('deck_plan').execute(
@@ -229,7 +239,7 @@ if (hasPython()) {
   })
 
   await test('deck_build renders both artefacts and passes the gate', async () => {
-    const built = await registered.get('deck_build').execute(
+    built = await registered.get('deck_build').execute(
       { specPath: plan.specPath, outDir: 'out', stem: 'deck' }, {})
     assert.equal(built.passed, true, built.report)
     assert.ok(existsSync(built.htmlPath), 'no html')
@@ -240,9 +250,65 @@ if (hasPython()) {
 
   await test('deck_qa re-checks artefacts on disk', async () => {
     const result = await registered.get('deck_qa').execute(
-      { specPath: plan.specPath }, {})
+      { specPath: plan.specPath, pptxPath: built.pptxPath, htmlPath: built.htmlPath }, {})
     assert.equal(result.passed, true, result.report)
   })
+
+  await test('deck_qa fails a spec/artefact mismatch instead of certifying it', async () => {
+    const otherSpec = join(tmpdir(), `req2deck-other-${Date.now()}.json`)
+    writeFileSync(otherSpec, JSON.stringify({
+      meta: { title: 'different deck' },
+      slides: [
+        { layout: 'cover', title: 'different deck' },
+        { layout: 'closing', title: '谢谢' },
+      ],
+    }), 'utf8')
+    const result = await registered.get('deck_qa').execute(
+      { specPath: otherSpec, pptxPath: built.pptxPath }, {})
+    assert.equal(result.passed, false, 'a mismatched spec must not pass')
+    assert.match(result.report, /page/i)
+    rmSync(otherSpec, { force: true })
+  })
+
+  await test('a gate failure is a result, not a crash, and publishes nothing', async () => {
+    const badSpec = join(work, 'overflow.json')
+    writeFileSync(badSpec, JSON.stringify({
+      meta: { title: 'overflow' },
+      slides: [
+        { layout: 'cover', title: 'overflow' },
+        { layout: 'bullets', title: '太长', items: [{
+          title: '这一条要点故意写得非常长，用来触发折行预算的截断。'.repeat(12) +
+            '结尾带有 UNIQUE-TAIL 标记，它不应该被静默丢弃',
+        }] },
+        { layout: 'closing', title: '谢谢' },
+      ],
+    }), 'utf8')
+    const result = await registered.get('deck_build').execute(
+      { specPath: badSpec, outDir: 'bad-out', stem: 'deck' }, {})
+    assert.equal(result.passed, false, 'a truncated deck must fail the gate')
+    assert.match(result.report, /text overflow/i)
+    assert.equal(existsSync(join(work, 'bad-out', 'deck.pptx')), false,
+      'a failing deck must not be published')
+  })
+
+  await test('the default `python -m req2deck` path works when the package is installed',
+    async () => {
+      let installed = true
+      try {
+        execFileSync('python', ['-m', 'req2deck', 'icons', 'chart', '-n', '1'],
+          { stdio: 'ignore' })
+      } catch {
+        installed = false
+      }
+      if (!installed) {
+        console.log('     (skipped: the req2deck package is not installed for this python)')
+        return
+      }
+      load({ pythonDir: '', python: 'python', workspace: work })
+      const { names } = await registered.get('deck_icons').execute(
+        { query: 'chart', limit: 3 }, {})
+      assert.ok(names.length > 0, 'the module entry point returned no names')
+    })
 
   await test('deck_icons matches on substring', async () => {
     const { names } = await registered.get('deck_icons').execute(

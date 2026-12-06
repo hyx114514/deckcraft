@@ -10,7 +10,7 @@
  */
 
 import { execFile, spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import z from '@deepseek-ai/schemastery'
@@ -86,20 +86,26 @@ function invocation(config) {
  * @returns a sentence to append, or an empty string when it does not apply.
  */
 function engineHint(detail) {
-  if (!/No module named ['"]?req2deck/.test(detail)
-    && !/ModuleNotFoundError: No module named ['"]?req2deck/.test(detail)) return ''
-  return '\n\nThe req2deck Python package is not installed for this interpreter.'
-    + ' Run `pip install req2deck`, or set pythonDir to a checkout that holds run.py.'
+  if (/No module named ['"]?req2deck\.__main__/.test(detail)) {
+    return '\n\nThe req2deck package is installed but has no `__main__` entry point,'
+      + ' so `python -m req2deck` cannot start it. Upgrade it with `pip install -U req2deck`.'
+  }
+  if (/No module named ['"]?req2deck/.test(detail)) {
+    return '\n\nThe req2deck Python package is not installed for this interpreter.'
+      + ' Run `pip install req2deck`, or set pythonDir to a checkout that holds run.py.'
+  }
+  return ''
 }
 
 /**
- * Run the CLI and resolve with stdout, or reject with a message that carries
- * the CLI's own stderr so the model sees the real cause.
+ * Run the CLI and resolve with stdout. A gate failure is a result, not a
+ * crash: the CLI prints its JSON report and exits 1 on purpose, so callers get
+ * that report instead of an exception.
  * @param call - interpreter and argument prefix.
  * @param args - CLI arguments.
  * @param timeoutMs - cooperative budget.
  * @param cwd - working directory for relative paths.
- * @returns stdout and stderr.
+ * @returns stdout, stderr and the exit code.
  */
 function runCli(call, args, timeoutMs, cwd) {
   return new Promise((resolvePromise, reject) => {
@@ -111,11 +117,21 @@ function runCli(call, args, timeoutMs, cwd) {
         const out = String(stdout ?? '')
         const err = String(stderr ?? '')
         if (error) {
+          const code = typeof error.code === 'number' ? error.code : null
+          // Exit 1 with output on stdout is "the gate said no": the CLI prints
+          // its report (or its JSON summary) and signals failure through the
+          // exit code. A traceback on stderr is still a crash.
+          const reported = out.trim() !== ''
+            && !/Traceback \(most recent call last\)/.test(err)
+          if (code === 1 && reported) {
+            resolvePromise({ stdout: out, stderr: err, code })
+            return
+          }
           const detail = err.trim() || out.trim() || error.message
           reject(new Error(`req2deck exited with ${error.code ?? 'an error'}: ${detail}${engineHint(detail)}`))
           return
         }
-        resolvePromise({ stdout: out, stderr: err })
+        resolvePromise({ stdout: out, stderr: err, code: 0 })
       },
     )
   })
@@ -313,16 +329,42 @@ export function apply(ctx, config) {
       if (!existsSync(specPath)) throw new Error(`spec not found: ${specPath}`)
 
       const stem = args.stem || DEFAULT_STEM
-      const cliArgs = ['build', specPath, '-o', outDir, '--stem', stem, '-j']
+      // Render into a staging directory first: a deck that fails the gate must
+      // not appear at the path the caller asked for.
+      const stage = join(outDir, `.pending-${Date.now().toString(36)}`)
+      const cliArgs = ['build', specPath, '-o', stage, '--stem', stem, '-j']
       if (args.pptxOnly) cliArgs.push('--no-html')
       if (args.strict) cliArgs.push('--strict')
 
       const { stdout } = await runCli(invocation(config), cliArgs, BUILD_TIMEOUT_MS, root)
       const summary = parseJsonLine(stdout, 'build')
+      const passed = summary.passed === true
+
+      if (!passed) {
+        return {
+          htmlPath: '',
+          pptxPath: '',
+          passed: false,
+          report: String(summary.report ?? '') +
+            `\n\nArtifacts were withheld in ${stage} because the gate failed.`,
+        }
+      }
+
+      mkdirSync(outDir, { recursive: true })
+      const publish = (file) => {
+        if (!file) return ''
+        const target = join(outDir, file.split(/[\\/]/).pop())
+        renameSync(file, target)
+        return target
+      }
+      const htmlPath = publish(summary.htmlPath)
+      const pptxPath = publish(summary.pptxPath)
+      rmSync(stage, { recursive: true, force: true })
+
       return {
-        htmlPath: summary.htmlPath || '',
-        pptxPath: summary.pptxPath || '',
-        passed: summary.passed === true,
+        htmlPath,
+        pptxPath,
+        passed: true,
         report: String(summary.report ?? ''),
       }
     },
@@ -365,6 +407,10 @@ export function apply(ctx, config) {
       }],
     },
     async execute(args) {
+      if (!args.pptxPath && !args.htmlPath) {
+        throw new Error('deck_qa needs at least one of pptxPath or htmlPath: '
+          + 'it verifies artefacts against the spec, so the spec alone proves nothing')
+      }
       const specPath = resolve(root, args.specPath)
       if (!existsSync(specPath)) throw new Error(`spec not found: ${specPath}`)
 
@@ -372,16 +418,15 @@ export function apply(ctx, config) {
       if (args.pptxPath) cliArgs.push('--pptx', resolve(root, args.pptxPath))
       if (args.htmlPath) cliArgs.push('--html', resolve(root, args.htmlPath))
 
-      // `qa` writes the report to stdout and signals failure through its exit
-      // code, so a failing run still carries the report the model needs.
-      try {
-        const { stdout } = await runCli(invocation(config), cliArgs, BUILD_TIMEOUT_MS, root)
-        return { passed: true, report: stdout.trim() }
-      } catch (error) {
-        const message = String(error?.message ?? error)
-        const cut = message.indexOf(': ')
-        return { passed: false, report: (cut === -1 ? message : message.slice(cut + 2)).trim() }
+      // `qa` writes the report to stdout and signals a failing gate through
+      // exit code 1, so both outcomes carry a readable report.
+      const { stdout, stderr, code } = await runCli(
+        invocation(config), cliArgs, BUILD_TIMEOUT_MS, root)
+      const report = stdout.trim()
+      if (!report) {
+        throw new Error(`req2deck qa produced no report: ${stderr.trim() || `exit code ${code}`}`)
       }
+      return { passed: code === 0, report }
     },
   }))
 

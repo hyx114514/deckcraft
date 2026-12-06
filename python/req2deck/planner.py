@@ -12,6 +12,7 @@ candidate list degrades in a fixed order instead of silently repeating.
 
 import json
 import re
+import shlex
 import subprocess
 
 try:
@@ -26,6 +27,23 @@ except ImportError:
 
 class PlanError(RuntimeError):
     pass
+
+
+def command_argv(command):
+    """Split a configured planner command into an argv list.
+
+    A shell string is a convenience for the profile file, but handing the whole
+    string to ``subprocess.run`` only works on Windows: on POSIX the first word
+    would be treated as the executable path. Split it the same way a shell
+    would, on every platform, so ``my-llm --model x`` names a real program.
+    """
+    if isinstance(command, (list, tuple)):
+        argv = [str(part) for part in command]
+    else:
+        argv = shlex.split(str(command), posix=True)
+    if not argv:
+        raise PlanError("planner command is empty")
+    return argv
 
 
 # ── icon hints ────────────────────────────────────────────────────────────
@@ -465,11 +483,12 @@ def plan_with_llm(requirement, call, deck_title=None,
 def plan_with_command(requirement, command, deck_title=None,
                       max_repeats=_MAX_REPEATS_BODY, timeout=180):
     prompt = build_prompt(requirement, max_repeats)
+    argv = command_argv(command)
     try:
-        proc = subprocess.run(command, input=prompt, capture_output=True,
+        proc = subprocess.run(argv, input=prompt, capture_output=True,
                               text=True, encoding="utf-8", timeout=timeout)
     except FileNotFoundError:
-        raise PlanError("planner command not found: %s" % command[0])
+        raise PlanError("planner command not found: %s" % argv[0])
     except subprocess.TimeoutExpired:
         raise PlanError("planner command timed out after %ss" % timeout)
     if proc.returncode != 0:

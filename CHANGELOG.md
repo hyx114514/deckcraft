@@ -1,0 +1,79 @@
+# Changelog
+
+## 1.3.0
+
+Everything here comes from the review that tried to break the pipeline. Each
+bullet names the behaviour that was wrong, not the refactor that fixed it.
+
+### Silent data loss
+
+- **Truncated text is now a gate failure.** `frame.wrap_text()` used to drop the
+  line count that `geometry.wrap()` returns, so a 230-character bullet was cut
+  to ~50 characters and the report still said `text overflow = 0`. Every
+  truncated frame now records its page, field and snippet; the gate fails, and
+  `--strict` refuses the build instead of shipping the shortened deck.
+- **Repair is reported and reproducible.** When a spec needs fixing (too many
+  items, duplicated once-per-deck layout), the build records each change, adds
+  it to the report, and writes the spec that was actually rendered to
+  `<out>/<stem>.spec.json` so the result can be re-checked with `qa`.
+
+### Verification that could not fail
+
+- **`qa` now compares the artefacts to the spec.** Slide and page counts must
+  match, and per-page titles must appear in the same order in the PPTX and the
+  HTML. Passing an 8-page spec with 3-page artefacts used to return 19 passing
+  checks and exit 0; it now reports four failures naming both counts.
+- **`qa` refuses to certify a spec alone.** With neither `--pptx` nor `--html`
+  it exits 2 with a message instead of reporting `passed: true` after the
+  spec-only subset; a single artefact is reported as "checks: pptx only".
+- **HTML verification is real.** It was "starts with `<!DOCTYPE`"; it now
+  requires a closing `</html>`, at least one page element, the page count, the
+  title order, and the AIGC label on the last page.
+
+### Preview and deck disagreeing
+
+- **Line charts stay line charts in HTML.** `line`/`line_plain` render as SVG
+  polylines with point markers instead of bars.
+- **Negative values are plotted.** The y-scale includes zero, so negative bars
+  and points extend below the baseline instead of becoming 0.4 %-height stubs.
+- **`fit: "contain"` is honoured in PPTX.** The picture keeps its aspect ratio
+  inside the box (1780×1000 stays 1.78:1 instead of being stretched to 1.07:1);
+  `cover` still crops to fill.
+
+### Plugin behaviour
+
+- **A failing gate is a result, not an exception.** `deck_build` used to throw
+  on exit code 1 before parsing the JSON the CLI had already printed. It now
+  returns `passed: false` with the report.
+- **A failing deck is not published.** Builds stage into `.pending-*` and move
+  the artefacts to the requested directory only after the gate passes.
+- **Missing entry point is diagnosed separately.** `No module named
+  req2deck.__main__` now says "upgrade with `pip install -U req2deck`" instead of
+  claiming the package is not installed.
+- **`deck_qa` cannot be called without artefacts**, matching the CLI.
+
+### Input validation
+
+- Table rows must be lists of cells whose width matches the headers; `rows:
+  [1, 2]` is a page-tagged spec problem instead of a `TypeError` inside the
+  renderer.
+- Image paths must exist and be readable before anything is rendered.
+- Chart series must be `[name, values]` with numeric values.
+
+### Generated metadata
+
+- **AIGC `ProduceID`/`PropagateID` are unique per render** (`req2deck_<uuid4>`),
+  so two decks can be told apart. Producer, propagator, reserved codes and the
+  label stay stable.
+
+### Planner
+
+- A configured planner command string is split with `shlex` and run as an argv
+  list, so `my-llm --model small` works on Linux and macOS and not only on
+  Windows. A list is accepted as-is.
+
+### Packaging and CI
+
+- The plugin job builds a wheel, installs it into a clean environment, and runs
+  `python -m req2deck icons` to prove the `__main__` entry ships; the plugin
+  suite covers the default (empty `pythonDir`) path too.

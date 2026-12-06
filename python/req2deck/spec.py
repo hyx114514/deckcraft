@@ -236,9 +236,80 @@ def theme_of(doc):
     return theme.resolve(doc.get("theme") or {})
 
 
-def validate(doc):
+def _structure_problems(slide, page, base_dir):
+    """Type and readability problems the count checks cannot catch.
+
+    These are the mistakes that used to reach a renderer and surface as a raw
+    TypeError or a blank patch in the deck, with no page number attached.
+    """
+    problems = []
+    items = slide.get("items")
+    if items is not None:
+        if not isinstance(items, list):
+            problems.append("page %d: items must be a list, got %s"
+                            % (page, type(items).__name__))
+        else:
+            for j, item in enumerate(items):
+                if not isinstance(item, (dict, str)):
+                    problems.append("page %d: items[%d] must be an object or a string, got %s"
+                                    % (page, j, type(item).__name__))
+
+    headers = slide.get("headers")
+    rows = slide.get("rows")
+    if rows is not None:
+        if not isinstance(rows, list):
+            problems.append("page %d: rows must be a list of rows, got %s"
+                            % (page, type(rows).__name__))
+        else:
+            width = len(headers) if isinstance(headers, list) else None
+            for j, row in enumerate(rows):
+                if isinstance(row, (str, bytes)):
+                    problems.append("page %d: rows[%d] is a string; each row must be a list of cells"
+                                    % (page, j))
+                    continue
+                if not isinstance(row, (list, tuple)):
+                    problems.append("page %d: rows[%d] must be a list of cells, got %s"
+                                    % (page, j, type(row).__name__))
+                    continue
+                if width is not None and len(row) != width:
+                    problems.append("page %d: rows[%d] has %d cell(s), headers has %d"
+                                    % (page, j, len(row), width))
+
+    if slide.get("layout") == "chart" or "series" in slide:
+        series = slide.get("series")
+        if not isinstance(series, list) or not series:
+            problems.append("page %d: chart needs a non-empty series list" % page)
+        else:
+            for j, entry in enumerate(series):
+                if not (isinstance(entry, (list, tuple)) and len(entry) == 2):
+                    problems.append("page %d: series[%d] must be [name, values]"
+                                    % (page, j))
+                    continue
+                values = entry[1]
+                if not isinstance(values, (list, tuple)):
+                    problems.append("page %d: series[%d] values must be a list"
+                                    % (page, j))
+                    continue
+                for k, value in enumerate(values):
+                    if not isinstance(value, (int, float)) or isinstance(value, bool):
+                        problems.append("page %d: series[%d] value %d is not a number"
+                                        % (page, j, k))
+
+    image = slide.get("image")
+    if image:
+        if not isinstance(image, str):
+            problems.append("page %d: image must be a path string" % page)
+        else:
+            path = image if os.path.isabs(image) else os.path.join(base_dir, image)
+            if not os.path.isfile(path):
+                problems.append("page %d: image not readable: %s" % (page, image))
+    return problems
+
+
+def validate(doc, base_dir=None):
     """Return a list of human-readable problems, each tagged with a page."""
     problems = []
+    base_dir = base_dir or os.getcwd()
     slides = doc["slides"]
     seen_singleton = {}
     for i, slide in enumerate(slides):
@@ -273,6 +344,7 @@ def validate(doc):
                                     % (page, layout, lo, hi, field, n))
         if not slide.get("title") and layout not in ("closing", "image_split"):
             problems.append("page %d: missing title" % page)
+        problems.extend(_structure_problems(slide, page, base_dir))
     return problems
 
 

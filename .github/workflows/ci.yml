@@ -72,5 +72,12 @@ jobs:
       - name: Install the CLI, which also proves the package installs
         run: python -m pip install -e .
 
+      - name: Prove the built wheel exposes `python -m req2deck`
+        run: |
+          python -m pip install build
+          python -m build --outdir dist-check
+          python -m pip install --force-reinstall --no-deps dist-check/*.whl
+          python -m req2deck icons chart -n 1
+
       - name: Check the plugin
         run: node dsh-plugin/test.mjs

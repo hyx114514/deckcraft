@@ -11,6 +11,7 @@ here from the artefacts themselves:
 `run()` assembles a report; the CLI turns a failing report into exit code 1.
 """
 
+import html
 import json
 import os
 import re
@@ -173,7 +174,145 @@ def _slide_xmls(zf):
     return sorted(names, key=lambda n: int(re.search(r"(\d+)\.xml$", n).group(1)))
 
 
-def check_pptx(path):
+# ── spec <-> artefact comparison ──────────────────────────────────────────
+# `qa` is what proves the files on disk are the deck the spec describes. These
+# helpers read only the spec and the artefacts, never an in-memory build, so
+# the report cannot describe a deck that was never written.
+
+_TITLE_RUNS = 5   # how many leading text runs may make up a page heading
+
+
+def _norm_text(value):
+    """Collapse all whitespace so pre-wrapped headings compare reliably."""
+    return re.sub(r"\s+", " ", str(value if value is not None else "")).strip()
+
+
+def _title_candidates(texts, limit=_TITLE_RUNS):
+    """The first few non-empty text runs, in document order."""
+    out = []
+    for text in texts:
+        value = _norm_text(text)
+        if value:
+            out.append(value)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _title_matches(title, candidates):
+    """True when a page's leading text is the spec's title for that page.
+
+    A title is often pre-wrapped across runs, and a cover may put a kicker
+    before it, so compare the heading window as a whole as well as each run.
+    Substring matches need a few characters to rule out a stray "1" or "01".
+    """
+    wanted = _norm_text(title)
+    if not wanted:
+        return True
+    flat = wanted.replace(" ", "")
+    for cand in candidates:
+        if cand == wanted:
+            return True
+        cand_flat = cand.replace(" ", "")
+        if len(cand) >= 4 and (cand in wanted or wanted in cand):
+            return True
+        if len(cand_flat) >= 4 and (cand_flat in flat or flat in cand_flat):
+            return True
+    joined = " ".join(candidates).replace(" ", "")
+    return bool(joined) and flat in joined
+
+
+def _titles_check(spec_slides, pages, artefact):
+    """Compare page headings against the spec, page by page."""
+    expected, actual = len(spec_slides), len(pages)
+    for i in range(min(expected, actual)):
+        title = (spec_slides[i] or {}).get("title")
+        if not _norm_text(title):
+            continue
+        if not _title_matches(title, pages[i]):
+            got = pages[i][0] if pages[i] else "(no text)"
+            return False, ("first mismatch at page %d: spec %r vs %s %r"
+                           % (i + 1, _norm_text(title), artefact, got))
+    if actual < expected:
+        return False, ("page %d missing from %s: spec has %d page(s), "
+                       "%s has %d" % (actual + 1, artefact, expected,
+                                      artefact, actual))
+    return True, "%d page title(s) match" % min(expected, actual)
+
+
+def _pptx_page_candidates(zf, slides):
+    pages = []
+    for name in slides:
+        xml = zf.read(name).decode("utf-8", "replace")
+        runs = [html.unescape(run)
+                for run in re.findall(r"<a:t>(.*?)</a:t>", xml, re.S)]
+        pages.append(_title_candidates(runs))
+    return pages
+
+
+# The renderer emits one <section class="page"> per slide. Keep the pattern
+# tolerant about attribute order, but anchor it to that real markup.
+_HTML_PAGE_RE = re.compile(
+    r'<section\b[^>]*\bclass\s*=\s*"[^"]*\bpage\b[^"]*"[^>]*>(.*?)</section>',
+    re.S | re.I)
+
+
+def _html_pages(markup):
+    """Return [(match, leading text candidates)] for every page element."""
+    out = []
+    for match in _HTML_PAGE_RE.finditer(markup):
+        chunks = [html.unescape(text)
+                  for text in re.findall(r">([^<>]+)<", match.group(1))]
+        out.append((match, _title_candidates(chunks)))
+    return out
+
+
+def check_html(path, doc=None):
+    """Structural checks plus spec agreement for the HTML preview."""
+    rep = Report()
+    ok = os.path.isfile(path)
+    rep.add("html written", ok,
+            "%d bytes" % os.path.getsize(path) if ok else "missing")
+    if not ok:
+        return rep
+
+    with open(path, "r", encoding="utf-8") as fh:
+        markup = fh.read()
+
+    pages = _html_pages(markup)
+    problems = []
+    if not markup.lstrip().lower().startswith("<!doctype"):
+        problems.append("missing <!DOCTYPE")
+    if not markup.rstrip().lower().endswith("</html>"):
+        problems.append("missing closing </html>")
+    if not pages:
+        problems.append('no page elements (<section class="page">)')
+    rep.add("html well formed", not problems,
+            "; ".join(problems) if problems
+            else "%d page element(s), closing tag present" % len(pages))
+
+    # The compliance label is appended after the deck (or inside the last
+    # page in a future renderer); either way it must accompany the last page.
+    if pages:
+        tail = markup[pages[-1][0].start():]
+        labelled = AIGC_LABEL in tail
+        rep.add("html aigc label", labelled,
+                "label on the last page" if labelled
+                else "label missing from the last page")
+    else:
+        rep.add("html aigc label", False, "no page elements")
+
+    if doc is not None:
+        slides = doc.get("slides") or []
+        rep.add("html page count", len(pages) == len(slides),
+                "spec has %d page(s), html has %d page(s)"
+                % (len(slides), len(pages)))
+        rep.add("html page titles",
+                *_titles_check(slides, [page for _, page in pages], "html"))
+    return rep
+
+
+def check_pptx(path, doc=None):
     rep = Report()
     ok = os.path.isfile(path)
     rep.add("pptx exists", ok, path if ok else "missing")
@@ -191,6 +330,14 @@ def check_pptx(path):
 
         slides = _slide_xmls(zf)
         rep.add("slides written", bool(slides), "%d slide xml" % len(slides))
+        if doc is not None:
+            spec_slides = doc.get("slides") or []
+            rep.add("pptx slide count", len(slides) == len(spec_slides),
+                    "spec has %d slide(s), pptx has %d slide(s)"
+                    % (len(spec_slides), len(slides)))
+            rep.add("pptx page titles",
+                    *_titles_check(spec_slides,
+                                   _pptx_page_candidates(zf, slides), "pptx"))
 
         table_xml = ""
         decorative = 0
@@ -277,16 +424,18 @@ def run(doc, slides=None, pptx_path=None, overflow=0, html_path=None):
         rep.checks.extend(part.checks)
         rep.failures.extend(part.failures)
     if html_path:
-        exists = os.path.isfile(html_path)
-        rep.add("html written", exists,
-                "%d bytes" % os.path.getsize(html_path) if exists else "missing")
-        if exists:
-            with open(html_path, "r", encoding="utf-8") as fh:
-                head = fh.read(400)
-            rep.add("html well formed", head.lstrip().startswith("<!DOCTYPE"),
-                    head[:40].replace("\n", " "))
-    if pptx_path:
-        part = check_pptx(pptx_path)
+        part = check_html(html_path, doc)
         rep.checks.extend(part.checks)
+        rep.notes.extend(part.notes)
         rep.failures.extend(part.failures)
+    if pptx_path:
+        part = check_pptx(pptx_path, doc)
+        rep.checks.extend(part.checks)
+        rep.notes.extend(part.notes)
+        rep.failures.extend(part.failures)
+    modes = [kind for kind, path in (("pptx", pptx_path), ("html", html_path))
+             if path]
+    if modes:
+        rep.note("checks: %s%s" % (" + ".join(modes),
+                                   " only" if len(modes) == 1 else ""))
     return rep

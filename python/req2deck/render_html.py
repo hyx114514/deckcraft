@@ -8,6 +8,7 @@ opens anywhere, offline, and prints to PDF at exactly 16:9.
 
 import base64
 import html
+import math
 import os
 
 try:
@@ -195,71 +196,207 @@ def _image(p):
             % (_style(p.box), uri, fit, focus, _opacity(p)))
 
 
-def _chart(p):
-    """Native CSS chart: no library, no canvas, prints and scales cleanly.
+LINE_KINDS = ("line", "line_plain")
 
-    Every offset is expressed as a percentage of the chart frame, so the bars
-    scale with the slide instead of freezing at design-pixel size.
+
+def _as_float(value):
+    """Coerce a chart value; junk or non-finite input plots as zero."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return number if math.isfinite(number) else 0.0
+
+
+def _chart_scale(series):
+    """Y range that always contains zero, plus both data extremes.
+
+    Including zero is what makes a negative value visible: the baseline sits
+    inside the plot instead of at its floor, so a bar extends below it and a
+    point plots below it. A positive-only series collapses to 0..max, which
+    keeps the old rendering for the common case.
     """
-    x, y, w, h = p.box
+    values = [_as_float(v) for _, vals in series for v in (vals or [])]
+    if not values:
+        return 0.0, 1.0
+    vmin = min(0.0, min(values))
+    vmax = max(0.0, max(values))
+    if vmax <= vmin:
+        vmax = vmin + 1.0
+    return vmin, vmax
+
+
+def _y_pct(value, vmin, vmax, plot_pct):
+    """Value -> position as a percentage down from the plot top.
+
+    At v == vmax the result is 0; at v == vmin it is plot_pct. Because the
+    scale contains zero, positive values land above the zero baseline and
+    negative values below it.
+    """
+    return plot_pct * (vmax - value) / (vmax - vmin)
+
+
+def _gridlines(p, plot_pct):
+    """Horizontal gridlines keep the plot readable without a chart library."""
+    return ['<div class="cx-grid" style="position:absolute;left:0;right:0;'
+            'top:%s;height:1px;background:%s;opacity:.55"></div>'
+            % (_num(plot_pct * i / 4.0) + "%", _esc(p.grid_color))
+            for i in range(5)]
+
+
+def _category_labels(p, slot, plot_pct, tick):
+    out = []
+    for c_idx, label in enumerate(p.categories):
+        out.append('<div class="cx-cat" style="position:absolute;left:%s;'
+                   'top:%s;width:%s;text-align:center;font-size:%s;'
+                   'line-height:1.2;color:%s;overflow:hidden;'
+                   'text-overflow:ellipsis;white-space:nowrap">%s</div>'
+                   % (_num(c_idx * slot) + "%", _num(plot_pct) + "%",
+                      _num(slot) + "%", tick, _esc(p.label_color),
+                      _esc(label)))
+    return out
+
+
+def _chart(p):
+    """Native CSS/SVG chart: no library, no canvas, prints and scales cleanly.
+
+    Bar/column kinds stay absolutely positioned divs (percentages of the chart
+    frame, so they scale with the slide); line kinds become one SVG polyline
+    plus point markers per series, matching the native line chart PPTX draws.
+    ``chart_type`` therefore means the same thing in both artefacts.
+    """
     if p.chart_type in ("pie", "doughnut"):
-        return _pie_chart(p, x, y, w, h)
+        return _pie_chart(p, *p.box)
 
-    series = p.series or []
-    values = [v for _, vals in series for v in vals]
-    vmax = max(values) if values else 1.0
-    vmax = vmax if vmax > 0 else 1.0
+    series = [(str(name), list(vals or [])) for name, vals in (p.series or [])]
+    vmin, vmax = _chart_scale(series)
+    label_h = 26.0 if p.categories else 0.0
+    plot_h = max(20.0, p.box[3] - label_h)
+    plot_pct = plot_h / p.box[3] * 100.0
+    if p.chart_type in LINE_KINDS:
+        return _line_chart(p, series, vmin, vmax, plot_pct, plot_h)
+    return _bar_chart(p, series, vmin, vmax, plot_pct)
 
-    label_h = 26 if p.categories else 0
-    plot_h = max(20.0, h - label_h)
-    plot_pct = plot_h / h * 100.0
+
+def _bar_chart(p, series, vmin, vmax, plot_pct):
+    """Column/bar family: divs from the zero baseline to the value."""
     n = len(p.categories) or 1
     slot = 100.0 / n
-    bar_group = slot * (1.0 - p.gap_width / 100.0)
+    gap = max(0.0, min(95.0, _as_float(p.gap_width)))
+    bar_group = slot * (1.0 - gap / 100.0)
     per_series = len(series) or 1
     bar_w = bar_group / per_series * 0.72
+    zero_pct = _y_pct(0.0, vmin, vmax, plot_pct)
     tick = _em(p.font_size)
+    # One label line, expressed as a percentage of the chart frame.
+    on_pct = max(1.5, 18.0 / p.box[3] * 100.0)
 
     out = ['<div class="a" style="%s">' % _style(p.box)]
-    # Horizontal gridlines keep the plot readable without a chart library.
-    for i in range(5):
-        out.append('<div style="position:absolute;left:0;right:0;top:%s;'
-                   'height:1px;background:%s;opacity:.55"></div>'
-                   % (_num(plot_pct * i / 4.0) + "%", _esc(p.grid_color)))
-    for s_idx, (_, vals) in enumerate(series):
+    out.extend(_gridlines(p, plot_pct))
+    for s_idx, (name, vals) in enumerate(series):
         color = p.colors[s_idx % len(p.colors)] if p.colors else "#333333"
         for c_idx, value in enumerate(vals):
-            try:
-                v = float(value)
-            except (TypeError, ValueError):
-                v = 0.0
-            bh = max(0.4, plot_pct * v / vmax)
+            v = _as_float(value)
+            edge = _y_pct(v, vmin, vmax, plot_pct)
+            top = min(edge, zero_pct)
+            bh = abs(edge - zero_pct)
             left = (c_idx * slot + (slot - bar_w * per_series) / 2.0
                     + s_idx * bar_w)
-            out.append('<div style="position:absolute;left:%s;top:%s;'
-                       'width:%s;height:%s;background:%s;'
-                       'border-radius:%s %s 0 0"></div>'
-                       % (_num(left) + "%", _num(plot_pct - bh) + "%",
-                          _num(bar_w) + "%", _num(bh) + "%", color,
-                          _em(2), _em(2)))
+            # Round the growing end: the top for positives, the bottom for
+            # negatives, so a bar never reads as hanging from its baseline.
+            corner = ("%s %s 0 0" % (_em(2), _em(2)) if v >= 0
+                      else "0 0 %s %s" % (_em(2), _em(2)))
+            out.append('<div class="cx-bar" data-series="%s" data-value="%s" '
+                       'style="position:absolute;left:%s;top:%s;width:%s;'
+                       'height:%s;background:%s;border-radius:%s"></div>'
+                       % (_esc(name), _esc(value), _num(left) + "%",
+                          _num(top) + "%", _num(bar_w) + "%", _num(bh) + "%",
+                          color, corner))
             if p.show_values:
-                out.append('<div style="position:absolute;left:%s;top:%s;'
-                           'width:%s;text-align:center;font-size:%s;'
-                           'line-height:1.1;color:%s">%s</div>'
-                           % (_num(left) + "%",
-                              _num(max(0.0, plot_pct - bh - 14)) + "%",
-                              _num(bar_w) + "%", tick,
-                              _esc(p.label_color), _esc(value)))
-    for c_idx, label in enumerate(p.categories):
-        out.append('<div style="position:absolute;left:%s;top:%s;width:%s;'
-                   'text-align:center;font-size:%s;line-height:1.2;'
-                   'color:%s;overflow:hidden;text-overflow:ellipsis;'
-                   'white-space:nowrap">%s</div>'
-                   % (_num(c_idx * slot) + "%", _num(plot_pct) + "%",
-                      _num(slot) + "%", tick, _esc(p.label_color), _esc(label)))
-    out.append('<div style="position:absolute;left:0;right:0;top:%s;height:2px;'
-               'background:%s"></div>'
-               % (_num(plot_pct) + "%", _esc(p.axis_color)))
+                label_top = (max(0.0, edge - on_pct) if v >= 0
+                             else min(plot_pct - on_pct, edge + on_pct * 0.4))
+                out.append('<div class="cx-value" style="position:absolute;'
+                           'left:%s;top:%s;width:%s;text-align:center;'
+                           'font-size:%s;line-height:1.1;color:%s">%s</div>'
+                           % (_num(left) + "%", _num(label_top) + "%",
+                              _num(bar_w) + "%", tick, _esc(p.label_color),
+                              _esc(value)))
+    out.extend(_category_labels(p, slot, plot_pct, tick))
+    # The zero baseline, not the plot floor: negatives hang below it.
+    out.append('<div class="cx-zero" style="position:absolute;left:0;'
+               'right:0;top:%s;height:2px;background:%s"></div>'
+               % (_num(zero_pct) + "%", _esc(p.axis_color)))
+    out.append("</div>")
+    return "".join(out)
+
+
+def _line_chart(p, series, vmin, vmax, plot_pct, plot_h):
+    """Line family: one polyline plus marker circles per series, in SVG.
+
+    The SVG viewBox is the chart box in design units, so points are drawn in
+    the same coordinate space as the primitives and scale uniformly with the
+    slide. Value/category labels stay HTML for consistent font rendering.
+    """
+    w, h = p.box[2], p.box[3]
+    n = len(p.categories) or 1
+    slot = 100.0 / n
+    tick = _em(p.font_size)
+    on_pct = max(1.5, 18.0 / h * 100.0)
+    markers = p.chart_type != "line_plain"
+    line_w = max(2.0, float(p.font_size) * 0.16)
+    radius = max(3.0, float(p.font_size) * 0.28)
+    zero_y = plot_h * (vmax - 0.0) / (vmax - vmin)
+
+    out = ['<div class="a" style="%s;overflow:visible">' % _style(p.box)]
+    out.extend(_gridlines(p, plot_pct))
+    svg = ['<svg class="cx-plot" viewBox="0 0 %s %s" preserveAspectRatio="none" '
+           'style="position:absolute;left:0;top:0;width:100%%;height:100%%;'
+           'overflow:visible">' % (_num(w), _num(h))]
+    svg.append('<line class="cx-zero" x1="0" y1="%s" x2="%s" y2="%s" '
+               'stroke="%s" stroke-width="2"/>'
+               % (_num(zero_y), _num(w), _num(zero_y), _esc(p.axis_color)))
+    labels = []
+    per_series = len(series) or 1
+    label_w = slot / per_series
+    for s_idx, (name, vals) in enumerate(series):
+        color = p.colors[s_idx % len(p.colors)] if p.colors else "#333333"
+        pts = []
+        for c_idx, value in enumerate(vals):
+            v = _as_float(value)
+            px = (c_idx + 0.5) * (w / float(n))
+            py = _y_pct(v, vmin, vmax, plot_pct) / 100.0 * h
+            pts.append((px, py, v))
+            if p.show_values:
+                left = c_idx * slot + s_idx * label_w
+                py_pct = py / h * 100.0
+                label_top = (max(0.0, py_pct - on_pct) if v >= 0
+                             else min(plot_pct - on_pct,
+                                      py_pct + on_pct * 0.4))
+                labels.append('<div class="cx-value" style="position:absolute;'
+                              'left:%s;top:%s;width:%s;text-align:center;'
+                              'font-size:%s;line-height:1.1;color:%s">%s</div>'
+                              % (_num(left) + "%", _num(label_top) + "%",
+                                 _num(label_w) + "%", tick,
+                                 _esc(p.label_color), _esc(value)))
+        if pts:
+            svg.append('<polyline class="cx-series" data-series="%s" '
+                       'data-kind="line" points="%s" fill="none" stroke="%s" '
+                       'stroke-width="%s" stroke-linecap="round" '
+                       'stroke-linejoin="round"/>'
+                       % (_esc(name),
+                          " ".join("%s,%s" % (_num(px), _num(py))
+                                   for px, py, _ in pts),
+                          color, _num(line_w)))
+        if markers:
+            for px, py, v in pts:
+                svg.append('<circle class="cx-point" data-series="%s" '
+                           'data-value="%s" cx="%s" cy="%s" r="%s" fill="%s"/>'
+                           % (_esc(name), _esc(v), _num(px), _num(py),
+                              _num(radius), color))
+    svg.append("</svg>")
+    out.append("".join(svg))
+    out.extend(labels)
+    out.extend(_category_labels(p, slot, plot_pct, tick))
     out.append("</div>")
     return "".join(out)
 

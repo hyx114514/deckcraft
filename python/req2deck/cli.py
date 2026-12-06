@@ -17,13 +17,13 @@ import os
 import sys
 
 try:
-    from .build import BuildError, build as build_deck, compose
+    from .build import BuildError, build as build_deck
     from . import icons
     from . import planner
     from . import qa
     from . import spec as spec_mod
 except ImportError:
-    from build import BuildError, build as build_deck, compose
+    from build import BuildError, build as build_deck
     import icons
     import planner
     import qa
@@ -107,25 +107,43 @@ def _cmd_build(args):
     if args.report:
         with open(args.report, "w", encoding="utf-8") as fh:
             fh.write(report.text() + "\n")
+
+    # When repair changed the deck, keep the exact spec that was rendered next
+    # to the artefacts: otherwise the build cannot be reproduced or re-checked.
+    repairs = paths.get("repairs") or []
+    spec_path = ""
+    if repairs:
+        spec_path = os.path.join(args.out_dir, args.stem + ".spec.json")
+        spec_mod.dump(paths["spec"], spec_path)
+
     if args.json:
         _emit({"passed": report.ok, "htmlPath": paths.get("html") or "",
                "pptxPath": paths.get("pptx") or "",
+               "specPath": spec_path, "repairs": repairs,
                "report": report.text()}, True, "")
     elif not args.quiet:
         sys.stdout.write(report.text() + "\n")
-        for kind, path in paths.items():
+        for kind in ("html", "pptx"):
+            path = paths.get(kind)
             if path:
                 sys.stdout.write("%-5s %s\n" % (kind, path))
+        if spec_path:
+            sys.stdout.write("spec  %s\n" % spec_path)
     return 0 if report.ok else 1
 
 
 def _cmd_qa(args):
+    pptx_path = args.pptx or None
+    html_path = args.html or None
+    if not pptx_path and not html_path:
+        sys.stderr.write(
+            "req2deck: qa needs at least one artefact; "
+            "pass --pptx and/or --html\n")
+        return 2
     doc = spec_mod.load(args.deck)
-    slides, overflow = compose(doc)
-    report = qa.run(doc, slides,
-                    pptx_path=args.pptx or None,
-                    overflow=overflow,
-                    html_path=args.html or None)
+    # Deliberately no compose(): the report must describe the files on disk,
+    # not a deck rebuilt from the spec in memory.
+    report = qa.run(doc, None, pptx_path=pptx_path, html_path=html_path)
     sys.stdout.write(report.text() + "\n")
     return 0 if report.ok else 1
 

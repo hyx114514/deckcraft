@@ -1,6 +1,6 @@
 {
   "name": "req2deck-dsh",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "DeepSeek Harness bundle: turn a requirement into an HTML preview and a standards-compliant PPTX deck.",
   "type": "module",
   "main": "src/index.js",

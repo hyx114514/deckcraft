@@ -5,8 +5,10 @@ output is a real, editable deck: text stays text, shapes stay shapes, charts
 stay charts. Nothing is rasterised.
 """
 
+import json
 import os
 import shutil
+import uuid
 import zipfile
 
 from lxml import etree
@@ -243,25 +245,58 @@ def set_char_spacing(run, points):
 def _image(shapes, p):
     if not p.path or not os.path.isfile(p.path):
         return None
-    pic = shapes.add_picture(p.path, _emu_x(p.box[0]), _emu_y(p.box[1]),
-                             _emu_x(p.box[2]), _emu_y(p.box[3]))
+    box = p.box
+    if p.mode != "cover":
+        # Everything that is not "cover" is "contain" -- exactly the rule
+        # render_html applies (background-size:cover vs contain). The picture
+        # is scaled to fit the box and centred, leaving the margins empty
+        # instead of stretching the aspect ratio.
+        box = _contain_box(box, p.path)
+    pic = shapes.add_picture(p.path, _emu_x(box[0]), _emu_y(box[1]),
+                             _emu_x(box[2]), _emu_y(box[3]))
     if p.mode == "cover":
         _crop_to_fill(pic, p.box, p.path, p.focus)
     return pic
 
 
-def _crop_to_fill(pic, box, path, focus):
-    """Crop an image so it fills the box without stretching."""
+def _image_size(path):
+    """Native pixel size of an image, or None when PIL cannot read it."""
     try:
         from PIL import Image
         with Image.open(path) as im:
             iw, ih = im.size
     except Exception:
-        return
+        return None
     if not iw or not ih:
+        return None
+    return float(iw), float(ih)
+
+
+def _contain_box(box, path):
+    """Letterbox an image inside `box`, preserving its aspect ratio.
+
+    Mirrors CSS `background-size: contain; background-position: 50% 50%`:
+    scale by the limiting dimension, then centre on both axes. Unknown image
+    sizes fall back to the plain box, which is the pre-fix behaviour.
+    """
+    size = _image_size(path)
+    x, y, w, h = box
+    if size is None or not w or not h:
+        return box
+    iw, ih = size
+    scale = min(w / iw, h / ih)
+    nw, nh = iw * scale, ih * scale
+    return (x + (w - nw) / 2.0, y + (h - nh) / 2.0, nw, nh)
+
+
+def _crop_to_fill(pic, box, path, focus):
+    """Crop an image so it fills the box without stretching."""
+    size = _image_size(path)
+    if size is None:
         return
+    iw, ih = size
     target = box[2] / box[3] if box[3] else 1.0
-    actual = iw / float(ih)
+    actual = iw / ih
     fx, fy = focus
     if actual > target:
         keep = target / actual
@@ -438,16 +473,48 @@ def _cell_borders(cell, color):
 
 AIGC_LABEL = "内容由AI大模型生成，请仔细甄别"
 
-AIGC_PAYLOAD = (
-    '{"Label":"1","ContentProducer":"011191110108700000458B10009",'
-    '"ProduceID":"4p82p4q_93ca285amtp6rjwr_1",'
-    '"ReservedCode1":"56d02f4efb787c4418298afb7fc9b044fe34551dcabcb014'
-    'c09c27a6eb665d7a",'
-    '"ContentPropagator":"011191110108700000458B10009",'
-    '"PropagateID":"4p82p4q_93ca285amtp6rjwr_1",'
-    '"ReservedCode2":"56d02f4efb787c4418298afb7fc9b044fe34551dcabcb014'
-    'c09c27a6eb665d7a"}'
+# Who made the deck: constant, because this identifies the tool, not the run.
+AIGC_PRODUCER = "011191110108700000458B10009"
+AIGC_RESERVED_CODE = (
+    "56d02f4efb787c4418298afb7fc9b044fe34551dcabcb014"
+    "c09c27a6eb665d7a"
 )
+AIGC_ID_PREFIX = "req2deck_"
+
+
+def _new_aigc_ids():
+    """Fresh generation identifiers: two renders must never share them.
+
+    uuid4 (not a content hash) because the identifier names this generation,
+    so even rendering the same deck twice yields distinct, traceable files.
+    """
+    return (AIGC_ID_PREFIX + uuid.uuid4().hex,
+            AIGC_ID_PREFIX + uuid.uuid4().hex)
+
+
+def _aigc_payload(produce_id=None, propagate_id=None):
+    """The flat, exactly-7-key JSON payload qa.AIGC_REQUIRED_KEYS expects."""
+    if produce_id is None and propagate_id is None:
+        produce_id, propagate_id = _new_aigc_ids()
+    elif produce_id is None or propagate_id is None:
+        fresh = _new_aigc_ids()
+        produce_id = produce_id or fresh[0]
+        propagate_id = propagate_id or fresh[1]
+    data = {
+        "Label": "1",
+        "ContentProducer": AIGC_PRODUCER,
+        "ProduceID": produce_id,
+        "ReservedCode1": AIGC_RESERVED_CODE,
+        "ContentPropagator": AIGC_PRODUCER,
+        "PropagateID": propagate_id,
+        "ReservedCode2": AIGC_RESERVED_CODE,
+    }
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def _xml_escape(text):
+    return (text.replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;").replace('"', "&quot;"))
 
 _CUSTOM_XML = (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -467,10 +534,14 @@ _REL_ENTRY = ('<Relationship Id="rIdAigcCustomProps" '
               'relationships/custom-properties" Target="docProps/custom.xml"/>')
 
 
-def write_aigc_metadata(path):
-    """Inject docProps/custom.xml and register it in the package."""
-    payload = AIGC_PAYLOAD.replace("&", "&amp;").replace("<", "&lt;").replace(
-        ">", "&gt;").replace('"', "&quot;")
+def write_aigc_metadata(path, produce_id=None, propagate_id=None):
+    """Inject docProps/custom.xml and register it in the package.
+
+    When ids are supplied they are reused; otherwise fresh uuid4 ids are
+    generated for this write. The other five fields stay constant so the same
+    tool identity and reserved codes describe every generation.
+    """
+    payload = _xml_escape(_aigc_payload(produce_id, propagate_id))
     custom = _CUSTOM_XML % payload
     tmp = path + ".aigc.tmp"
 
@@ -519,8 +590,12 @@ def _append_aigc_label(slide, color):
 
 # ── slide assembly ────────────────────────────────────────────────────────
 def render(slides, path, title="", author="", notes_prefix="",
-           label_color=None):
-    """Write `slides` (geometry.Slide list) to `path` and return the path."""
+           label_color=None, produce_id=None, propagate_id=None):
+    """Write `slides` (geometry.Slide list) to `path` and return the path.
+
+    `produce_id`/`propagate_id` are optional: callers that log the generation
+    identifiers may pass them in; omitted, render generates fresh ones.
+    """
     prs = Presentation()
     prs.slide_width = Emu(int(SLIDE_W_IN * EMU_PER_IN))
     prs.slide_height = Emu(int(SLIDE_H_IN * EMU_PER_IN))
@@ -547,7 +622,8 @@ def render(slides, path, title="", author="", notes_prefix="",
     tmp = path + ".tmp"
     prs.save(tmp)
     shutil.move(tmp, path)
-    write_aigc_metadata(path)
+    write_aigc_metadata(path, produce_id=produce_id,
+                        propagate_id=propagate_id)
     return path
 
 
