@@ -159,7 +159,11 @@ def parse_outline(text):
     """Split a Markdown-ish outline into sections of (title, blocks)."""
     sections = []
     current = None
-    for raw in str(text or "").splitlines():
+    lines = str(text or "").splitlines()
+    index = 0
+    while index < len(lines):
+        raw = lines[index]
+        index += 1
         line = raw.rstrip()
         if not line.strip():
             continue
@@ -177,6 +181,11 @@ def parse_outline(text):
             current = {"title": line.strip(), "blocks": [], "is_root": True}
             sections.append(current)
             continue
+        if line.lstrip().startswith("|") and line.count("|") >= 2:
+            rows, index = _read_table(lines, index - 1)
+            if rows:
+                current["blocks"].append(("table", rows))
+                continue
         m3 = _H3.match(line)
         if m3:
             current["blocks"].append(("sub", m3.group(1).strip()))
@@ -214,6 +223,37 @@ _TEMPORAL = re.compile(
 
 _TAKEAWAY = re.compile(r"^(?:→|->|=>|结论[:：]|小结[:：]|注[:：]|takeaway[:：])\s*(.+)$",
                        re.IGNORECASE)
+
+_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
+
+
+def _split_row(line):
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def _read_table(lines, start):
+    """Read a GitHub-flavoured markdown table; return (table, next index)."""
+    block = []
+    i = start
+    while i < len(lines) and lines[i].lstrip().startswith("|"):
+        block.append(lines[i])
+        i += 1
+    if len(block) < 2:
+        return None, max(start + 1, i)
+    header = _split_row(block[0])
+    body_at = 1
+    if len(block) > 1 and _TABLE_RULE.match(block[1]) and "-" in block[1]:
+        body_at = 2
+    rows = []
+    for line in block[body_at:]:
+        cells = _split_row(line)
+        if not any(cells):
+            continue
+        cells = (cells + [""] * len(header))[:len(header)]
+        rows.append(cells)
+    if not header or not rows:
+        return None, i
+    return {"headers": header[:8], "rows": rows[:12]}, i
 
 
 def _split_bullet(text):
@@ -343,11 +383,17 @@ def plan_from_outline(text, deck_title=None, max_repeats=_MAX_REPEATS_BODY):
     section_no = 0
     for idx, sec in enumerate(body):
         layout = _mark_layout(sec["title"]) or _best_body_layout(sec, picker)
+        has_table = any(k == "table" for k, _ in sec["blocks"])
+        has_kv = any(k == "kv" for k, _ in sec["blocks"])
+        plain = not any(k in ("bullet", "sub", "para") for k, _ in sec["blocks"])
+        if not _mark_layout(sec["title"]) and (has_table or (has_kv and plain)):
+            layout = "table"
         bullets = [v for k, v in sec["blocks"] if k == "bullet"]
         kvs = [v for k, v in sec["blocks"] if k == "kv"]
         paras = [v for k, v in sec["blocks"] if k == "para"]
         subs = [v for k, v in sec["blocks"] if k == "sub"]
         takeaways = [v for k, v in sec["blocks"] if k == "takeaway"]
+        tables = [v for k, v in sec["blocks"] if k == "table"]
 
         slide = {"layout": layout, "title": sec["title"]}
         if layout == "section":
@@ -359,9 +405,16 @@ def plan_from_outline(text, deck_title=None, max_repeats=_MAX_REPEATS_BODY):
         elif layout == "agenda":
             slide["items"] = bullets or subs
         elif layout == "stats":
-            slide["items"] = [m for m in _numbered([("bullet", b)
-                                                    for b in bullets])
-                              if isinstance(m, dict)][:4]
+            stats = []
+            for bullet in bullets:
+                head, tail = _split_bullet(bullet)
+                numbered = _numbered([("bullet", head)])[0]
+                if isinstance(numbered, dict):
+                    item = {"value": numbered["value"], "title": numbered["title"]}
+                    if tail:
+                        item["text"] = tail
+                    stats.append(item)
+            slide["items"] = stats[:4]
         elif layout == "comparison":
             slide["items"] = [{"title": k, "text": v,
                                "points": bullets} for k, v in kvs[:2]]
@@ -383,8 +436,17 @@ def plan_from_outline(text, deck_title=None, max_repeats=_MAX_REPEATS_BODY):
             slide["items"] = entries or [{"title": s} for s in subs][:5]
         elif layout == "table":
             slide["items"] = []
-            slide["headers"] = [k for k, _ in kvs][:6]
-            slide["rows"] = [[v] for _, v in kvs][:10]
+            if tables:
+                slide["headers"] = tables[0]["headers"]
+                slide["rows"] = tables[0]["rows"]
+            elif kvs:
+                # A run of "key: value" lines is a two-column table, not a
+                # single-column list of values.
+                slide["headers"] = ["项目", "内容"]
+                slide["rows"] = [[k, v] for k, v in kvs][:10]
+            else:
+                slide["headers"] = [k for k, _ in kvs][:6]
+                slide["rows"] = [[v] for _, v in kvs][:10]
         else:
             text_bits = []
             for bullet in bullets:
@@ -419,6 +481,13 @@ def plan_from_outline(text, deck_title=None, max_repeats=_MAX_REPEATS_BODY):
     if not has_closing:
         slides.append({"layout": "closing", "title": "谢谢",
                        "lead": "欢迎提问与交流"})
+    if len(slides) > 4 and not any(s.get("layout") == "agenda" for s in slides):
+        # A long deck gets a table of contents built from its own headings.
+        chapters = [s["title"] for s in slides[1:]
+                    if s.get("layout") not in ("closing", "quote")]
+        if 2 <= len(chapters) <= 6:
+            slides.insert(1, {"layout": "agenda", "title": "目录",
+                              "items": chapters})
     return spec_mod.normalize({"meta": {"title": title}, "slides": slides})
 
 

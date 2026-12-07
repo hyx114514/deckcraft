@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.0
+
+- **Markdown tables become table slides.** A `| a | b |` block with its `| --- |`
+  rule is parsed into headers and rows; a table page used to be flattened into
+  paragraphs.
+- **`key: value` lines become a two-column table** instead of a single column of
+  values, so parameter lists read as a table.
+- **Statistics keep their note.** `- 4.2亿 全年营收，同比 +18%` puts the value,
+  the label and `同比 +18%` on the tile instead of dropping the clause.
+- **Long decks get a table of contents** built from their own section headings
+  (five or more sections), inserted after the cover.
+- 91 Python tests.
+
 ## 1.6.0
 
 - **A plain outline now produces fuller pages.** A bullet whose two halves are

@@ -140,6 +140,15 @@ sub-heading absorbs the bullet under it:
 - 新开 120 家县域店，单店回本 14 个月      ← card body
 ```
 
+Markdown tables are parsed into table pages, `key: value` lines become a
+two-column table, and a deck with five or more sections gets a table of
+contents built from its headings.
+
+| 区域 | 营收 | 增速 |
+| --- | --- | --- |
+| 华东 | 1.8亿 | 12% |
+| 华南 | 1.2亿 | 8% |
+
 ## DeepSeek Harness plugin
 
 The bundle registers five tools the model can call, including a style catalogue. It deliberately owns **no**

@@ -91,5 +91,59 @@ class PlanEnrichmentTest(unittest.TestCase):
         self.assertIn("先稳住到店，再把会员搬到线上", html)
 
 
+class StructureTest(unittest.TestCase):
+    def test_markdown_table_becomes_a_table_slide(self):
+        outline = """# 表格
+## 区域业绩
+| 区域 | 营收 | 增速 |
+| --- | --- | --- |
+| 华东 | 1.8亿 | 12% |
+| 华南 | 1.2亿 | 8% |
+"""
+        doc = planner.plan_from_outline(outline)
+        slide = [s for s in doc["slides"] if s.get("title") == "区域业绩"][0]
+        self.assertEqual(slide["layout"], "table")
+        self.assertEqual(slide["headers"], ["区域", "营收", "增速"])
+        self.assertEqual(slide["rows"][0], ["华东", "1.8亿", "12%"])
+
+    def test_key_value_lines_become_two_columns(self):
+        outline = """# 参数
+## 交付参数
+交付周期：14 天
+验收方式：现场验收
+"""
+        doc = planner.plan_from_outline(outline)
+        slide = [s for s in doc["slides"] if s.get("title") == "交付参数"][0]
+        self.assertEqual(slide["layout"], "table")
+        self.assertEqual(slide["headers"], ["项目", "内容"])
+        self.assertEqual(slide["rows"][0], ["交付周期", "14 天"])
+
+    def test_stats_carry_a_note(self):
+        outline = """# 数字
+## 关键指标
+- 4.2亿 全年营收，同比 +18%
+- 96% 客户留存，高于行业 8pt
+"""
+        doc = planner.plan_from_outline(outline)
+        slide = [s for s in doc["slides"] if s.get("title") == "关键指标"][0]
+        self.assertEqual(slide["layout"], "stats")
+        self.assertEqual(slide["items"][0]["value"], "4.2亿")
+        self.assertEqual(slide["items"][0]["text"], "同比 +18%")
+
+    def test_long_deck_gets_an_agenda_from_its_headings(self):
+        outline = "# 年度计划\n" + "\n".join(
+            "## %s\n- 要点 A\n- 要点 B\n" % name
+            for name in ("市场", "产品", "渠道", "组织", "财务")) + "\n## 谢谢\n"
+        doc = planner.plan_from_outline(outline)
+        self.assertEqual(doc["slides"][1]["layout"], "agenda")
+        self.assertEqual([item["title"] for item in doc["slides"][1]["items"]],
+                         ["市场", "产品", "渠道", "组织", "财务"])
+
+    def test_short_deck_gets_no_agenda(self):
+        outline = "# 简版\n## 一\n- a\n- b\n## 谢谢\n"
+        doc = planner.plan_from_outline(outline)
+        self.assertNotIn("agenda", [s["layout"] for s in doc["slides"]])
+
+
 if __name__ == "__main__":
     unittest.main()
