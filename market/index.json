@@ -34,7 +34,7 @@
   },
   "plugins": [
     {
-      "name": "req2deck-dsh",
+      "name": "deckcraft",
       "title": {
         "en": "req2deck",
         "zh": "req2deck"

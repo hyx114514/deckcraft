@@ -43,10 +43,10 @@ if [ -f "$bin" ]; then
 else
   bad "dsh cli" "not at $bin — set DSH_HOME if dsh lives elsewhere"
 fi
-if [ -d "$dsh_home/profiles/web/node_modules/req2deck-dsh" ]; then
+if [ -d "$dsh_home/profiles/web/node_modules/deckcraft" ]; then
   ok "plugin installed in profile 'web'"
 else
-  bad "plugin install" "cp -r \"$here/dsh-plugin\" \"$dsh_home/profiles/web/node_modules/req2deck-dsh\""
+  bad "plugin install" "cp -r \"$here/dsh-plugin\" \"$dsh_home/profiles/web/node_modules/deckcraft\""
 fi
 if command -v pnpm >/dev/null 2>&1 || command -v pnpm.cmd >/dev/null 2>&1; then
   ok "pnpm (needed by 'dsh plugin add')"

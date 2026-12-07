@@ -1,4 +1,4 @@
-# req2deck-dsh
+# deckcraft
 
 A DeepSeek Harness (Cordis) bundle that turns a requirement into an HTML preview
 and a standards-compliant PPTX deck. It is a thin shell over the `req2deck`
@@ -51,7 +51,7 @@ Then install the bundle itself, from npm, the plugin index, or a checkout:
 
 ```bash
 # from npm
-dsh plugin --profile web add req2deck-dsh
+dsh plugin --profile web add deckcraft
 
 # from the repository
 dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh-plugin"

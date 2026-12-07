@@ -6,7 +6,7 @@
  * CLI prints into model-visible text. That keeps one implementation of the
  * deck rules and lets the Python side be tested on its own.
  *
- * @module req2deck-dsh
+ * @module deckcraft
  */
 
 import { execFile, spawn } from 'node:child_process'

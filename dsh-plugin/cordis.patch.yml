@@ -1,4 +1,4 @@
-# The req2deck bundle patch: one row that registers five deck tools.
+# The deckcraft bundle patch: one row that registers six deck tools.
 #
 # This layer sits after dsh-base and whichever surface bundle you run, so it
 # only ever adds. The tools land in the global layer of the `tools` registry,
@@ -10,7 +10,7 @@
 
 - insert:
     - id: req2deck
-      name: req2deck-dsh
+      name: deckcraft
       config:
         # Directory holding run.py. Empty uses the pip-installed `req2deck`
         # module, which is what `pip install req2deck` gives you.

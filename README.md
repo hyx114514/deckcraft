@@ -62,7 +62,7 @@ Requires Python 3.9+ and `python-pptx`. The 2,491 bundled Lucide icons mean no
 network access and no font or asset downloads at build time.
 
 **As a DeepSeek Harness plugin**: the bundle is on npm as
-[`req2deck-dsh`](https://www.npmjs.com/package/req2deck-dsh); see
+[`deckcraft`](https://www.npmjs.com/package/deckcraft); see
 [dsh plugin](#deepseek-harness-plugin).
 
 ### `can't open file 'run.py': No such file or directory`
@@ -222,7 +222,7 @@ is not enough: `spawnSync` needs a `pnpm.cmd` to exist, so use `npm i -g pnpm`.
 
 ```bash
 # from npm
-dsh plugin --profile web add req2deck-dsh
+dsh plugin --profile web add deckcraft
 
 # from a local checkout — note the profile flag and the path spec
 dsh plugin --profile web add file:$(pwd)/dsh-plugin
@@ -255,13 +255,13 @@ layer is active on the next boot.
 `node_modules`, then add the id to the bundles list by hand:
 
 ```bash
-cp -r dsh-plugin ~/.dsh/profiles/web/node_modules/req2deck-dsh
+cp -r dsh-plugin ~/.dsh/profiles/web/node_modules/deckcraft
 ```
 
 ```yaml
 # ~/.dsh/profiles/web/package.json
-"dependencies": { "req2deck-dsh": "*" },
-"dsh": { "profile": { "bundles": ["...", "req2deck-dsh"] } }
+"dependencies": { "deckcraft": "*" },
+"dsh": { "profile": { "bundles": ["...", "deckcraft"] } }
 ```
 
 The copy has to be physical. The bundle imports `@deepseek-ai/dsh-tools` and
@@ -489,7 +489,7 @@ either `npm install --no-save @deepseek-ai/dsh-tools @deepseek-ai/schemastery`, 
 run the suite from an installed profile copy, which already resolves them:
 
 ```bash
-cd ~/.dsh/profiles/web/node_modules/req2deck-dsh
+cd ~/.dsh/profiles/web/node_modules/deckcraft
 REQ2DECK_REPO=/d/req2deck node test.mjs
 ```
 
