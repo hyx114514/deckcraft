@@ -40,8 +40,8 @@
         "zh": "req2deck"
       },
       "description": {
-        "en": "Five deck tools over the req2deck CLI: plan a spec, build HTML and PPTX, re-run the gate, look up icons, and list the ten visual styles.",
-        "zh": "五个工具，背后是 req2deck CLI：生成 spec、构建 HTML 与 PPTX、重跑质检、查询图标、列出十种视觉风格。"
+        "en": "Five deck tools over the req2deck CLI, with ten visual styles and a vector ornament pack that follows each page topic.",
+        "zh": "五个工具，背后是 req2deck CLI；十种视觉风格，外加跟随每页主题的矢量图形包。"
       },
       "icon": "icon.svg",
       "author": "hyx114514",
@@ -66,6 +66,16 @@
         ]
       },
       "versions": [
+        {
+          "version": "1.5.0",
+          "publishTimestamp": 1796614800,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/hyx114514/req2deck",
+            "commit": "1ee022acfd8ff93e97bf14cc7500082f7dfc14a7",
+            "path": "dsh-plugin"
+          }
+        },
         {
           "version": "1.4.0",
           "publishTimestamp": 1796533828,
