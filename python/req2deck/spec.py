@@ -303,6 +303,17 @@ def _structure_problems(slide, page, base_dir):
             path = image if os.path.isabs(image) else os.path.join(base_dir, image)
             if not os.path.isfile(path):
                 problems.append("page %d: image not readable: %s" % (page, image))
+
+    graphic = slide.get("graphic")
+    if graphic is not None:
+        try:
+            from . import motifs as motif_mod
+        except ImportError:
+            import motifs as motif_mod
+        name = str(graphic).strip().lower()
+        if name not in ("none", "auto") and name not in motif_mod.CATALOG:
+            problems.append("page %d: unknown graphic %r (available: %s)"
+                            % (page, graphic, ", ".join(sorted(motif_mod.CATALOG))))
     return problems
 
 

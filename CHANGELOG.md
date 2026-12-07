@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.0
+
+- **A vector ornament pack, drawn per page from the page's subject.** Thirteen
+  motifs (`rising-bars`, `circuit-nodes`, `globe-lines`, `timeline-dots`,
+  `cluster-dots`, `fracture`, `orbit`, `grid`, `dot-matrix`, `wave-lines`,
+  `concentric`, `arc-sweep`, `diagonal-bands`) are selected by keywords in the
+  title and bullets, with a per-layout fallback, and drawn only from the same
+  primitives both renderers already handle — no images, no network.
+- **A topic rail on every page** in the right margin, rendered in the motif's
+  language (bars, nodes, arcs, waves, fractures), so decoration survives pages
+  whose content fills the canvas.
+- **Placement respects content.** An occupancy probe finds a clean rectangle;
+  ornaments are inserted above the page fill and behind all content, and the
+  test suite asserts they never overlap a text frame.
+- Controls: `--graphics auto|off`, `{"theme": {"graphics": "off"}}` per deck,
+  `{"graphic": "wave-lines"}` or `"none"` per page; the plugin tools take a
+  `graphics` boolean. The build report lists the motifs used.
+
 ## 1.4.0
 
 - **Ten named styles, sixteen palettes.** `business`, `minimal`, `academic`,

@@ -30,6 +30,14 @@ An explicit palette still wins when a deck needs exact brand colours:
 { "theme": { "dominant": "#17365D", "accent": "#2E86AB", "mode": "light" } }
 ```
 
+## Graphics
+
+Every page also gets a vector ornament chosen from the page's subject — a
+margin rail in the motif's language, plus a larger motif where the layout
+leaves whitespace. Pass `graphics: false` to `deck_plan` or `deck_build` for a
+bare deck; `{"theme": {"graphics": "off"}}` does the same in a spec, and a
+single page can opt out with `{"graphic": "none"}`.
+
 ## Install
 
 The bundle is a shell over the Python pipeline, so install that first:

@@ -165,6 +165,29 @@ req2deck build deck.json --style warm  # override at build time
 In a spec, `{"theme": {"style": "tech"}}` does the same; an explicit
 `dominant`/`accent`/`mode` still wins when exact brand colours are required.
 
+### Graphics
+
+Every deck also carries a vector ornament pack — no images, no network, all
+drawn from the same primitives as the layouts:
+
+- **A topic rail** in the right margin of every page, drawn in the visual
+  language of the page's subject (bars for growth, nodes for architecture,
+  arcs for markets, dots for teams, a fracture for risks).
+- **A larger ornament** where the layout leaves real whitespace, chosen from
+  thirteen motifs by the page title and bullet text, and placed only where an
+  occupancy probe finds a clean rectangle. Design-heavy pages (cover, section,
+  closing) keep just the rail so the artwork is not doubled.
+
+```bash
+req2deck plan outline.md --graphics off   # bare deck
+req2deck build deck.json --graphics auto  # default
+```
+
+In a spec: `{"theme": {"graphics": "off"}}` for the whole deck, or
+`{"layout": "bullets", "graphic": "wave-lines"}` for one page (`"none"` opts a
+page out). Selection is deterministic, so rebuilding a deck does not reshuffle
+its decoration.
+
 ### Install into a profile
 
 `dsh plugin` shells out to `pnpm`, so pnpm has to be on your PATH first —

@@ -230,6 +230,11 @@ export function apply(ctx, config) {
           'Visual style id from deck_styles, for example "business", "tech" or "minimal". ' +
           'Omit for the default academic palette.',
       },
+      graphics: {
+        type: 'boolean',
+        description:
+          'Add topic-matched vector ornaments to each page. Defaults to true; pass false for a bare deck.',
+      },
     },
     output: {
       schema: {
@@ -257,6 +262,7 @@ export function apply(ctx, config) {
         '--max-repeats', String(maxRepeats)]
       if (args.title) cliArgs.push('--title', args.title)
       if (args.style) cliArgs.push('--style', args.style)
+      if (args.graphics === false) cliArgs.push('--graphics', 'off')
       if (args.useLlm) {
         if (!config.plannerCommand) {
           throw new Error('useLlm=true needs plannerCommand in the req2deck plugin config')
@@ -316,6 +322,11 @@ export function apply(ctx, config) {
           'Override the spec visual style for this build, for example "tech". ' +
           'Use deck_styles to list the ids.',
       },
+      graphics: {
+        type: 'boolean',
+        description:
+          'Override the spec ornament setting: false renders a bare deck without page graphics.',
+      },
     },
     output: {
       schema: {
@@ -349,6 +360,7 @@ export function apply(ctx, config) {
       if (args.pptxOnly) cliArgs.push('--no-html')
       if (args.strict) cliArgs.push('--strict')
       if (args.style) cliArgs.push('--style', args.style)
+      if (args.graphics === false) cliArgs.push('--graphics', 'off')
 
       const { stdout } = await runCli(invocation(config), cliArgs, BUILD_TIMEOUT_MS, root)
       const summary = parseJsonLine(stdout, 'build')

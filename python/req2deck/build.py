@@ -13,6 +13,7 @@ import os
 try:
     from . import geometry as g
     from . import layouts
+    from . import motifs
     from . import qa
     from . import render_html
     from . import render_pptx
@@ -20,6 +21,7 @@ try:
 except ImportError:
     import geometry as g
     import layouts
+    import motifs
     import qa
     import render_html
     import render_pptx
@@ -41,11 +43,18 @@ def compose(doc):
     ctx = {"title": deck_title, "deck_title": deck_title, "total": total,
            "overflow": 0, "footer": True}
     no_footer = set(layouts.NO_FOOTER)
+    graphics = str((doc.get("theme") or {}).get("graphics") or "auto").lower()
+    graphics_on = graphics not in ("off", "none", "false", "0")
     for i, slide_spec in enumerate(slides):
         ctx["index"] = i + 1
         ctx["footer"] = slide_spec["layout"] not in no_footer
         page = g.Slide(pal["bg"], name="%02d-%s" % (i + 1, slide_spec["layout"]))
         layouts.build(page, slide_spec, pal, ctx)
+        if graphics_on and slide_spec.get("graphic") != "none":
+            decor = _decorate(page, slide_spec, pal)
+            if decor:
+                # Behind the content: a page ornament must never sit on text.
+                _place_background(page, decor)
         # Text frames that lost characters to their line budget are counted
         # here, where the page number and field are still known.
         for truncated in page.truncations:
@@ -54,6 +63,35 @@ def compose(doc):
             page.notes = str(slide_spec["notes"])
         out.append(page)
     return out, ctx["overflow"]
+
+
+# Layouts that are already a designed piece of art: a second ornament would
+# compete with the cover bands or the closing sweep, so they keep only the rail.
+_COVER_LIKE = {"cover", "section", "closing", "quote"}
+
+
+def _decorate(page, slide_spec, pal):
+    """Pick an ornament for the page and place it in whitespace it left free."""
+    name = motifs.pick(slide_spec, slide_spec["layout"])
+    if not name:
+        return []
+    out = []
+    if slide_spec["layout"] not in _COVER_LIKE:
+        box = motifs.free_box(page)
+        if box:
+            out.extend(motifs.draw(page, name, box, pal, opacity=0.55))
+    out.extend(motifs.rail(page, name, pal))
+    return out
+
+
+def _place_background(page, prims):
+    """Insert ornaments behind the page content but above full-page fills."""
+    page_area = float(g.W * g.H)
+    index = 0
+    for i, prim in enumerate(page.prims):
+        if prim.box[2] * prim.box[3] >= page_area * 0.85:
+            index = i + 1
+    page.prims[index:index] = prims
 
 
 def _truncations(slides):
@@ -101,6 +139,10 @@ def build(doc, out_dir, stem="deck", html=True, pptx=True, strict=False,
 
     report = qa.run(doc, slides, pptx_path=pptx_path, overflow=overflow,
                     html_path=html_path)
+    used = sorted({(p.name or "").split(":", 1)[1] for slide in slides
+                   for p in slide.prims if (p.name or "").startswith("graphic:")})
+    if used:
+        report.note("graphics used: %s" % ", ".join(used))
     for page, field, dropped, snippet in truncations[:8]:
         report.note("page %d: %r lost %d line(s) of %r"
                     % (page, field, dropped, snippet[:48]))

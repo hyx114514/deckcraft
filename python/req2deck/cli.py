@@ -75,6 +75,17 @@ def _apply_style(doc, style_name):
     return None
 
 
+def _apply_graphics(doc, value):
+    """Turn the themed graphic pack on or off for this deck."""
+    if not value:
+        return
+    th = doc.get("theme")
+    if not isinstance(th, dict):
+        th = {"preset": th} if th else {}
+    th["graphics"] = value
+    doc["theme"] = th
+
+
 def _cmd_plan(args):
     text = _read(args.outline)
     if not text.strip():
@@ -95,6 +106,7 @@ def _cmd_plan(args):
         return 3
 
     style_error = _apply_style(doc, args.style)
+    _apply_graphics(doc, args.graphics)
     if style_error:
         sys.stderr.write("req2deck: %s\n" % style_error)
         return 2
@@ -115,6 +127,7 @@ def _cmd_plan(args):
 def _cmd_build(args):
     doc = spec_mod.load(args.deck)
     style_error = _apply_style(doc, args.style)
+    _apply_graphics(doc, args.graphics)
     if style_error:
         sys.stderr.write("req2deck: %s\n" % style_error)
         return 2
@@ -219,6 +232,8 @@ def _parser():
     pl.add_argument("--style", default=None,
                     help="visual style, e.g. business / tech / minimal "
                          "(see `req2deck styles`)")
+    pl.add_argument("--graphics", default=None, choices=("auto", "off"),
+                    help="topic ornaments: auto (default) or off")
     pl.add_argument("-j", "--json", action="store_true",
                     help="print a JSON summary on stdout instead of prose")
     pl.add_argument("-q", "--quiet", action="store_true")
@@ -237,6 +252,8 @@ def _parser():
     bd.add_argument("--style", default=None,
                     help="override the spec's visual style "
                          "(see `req2deck styles`)")
+    bd.add_argument("--graphics", default=None, choices=("auto", "off"),
+                    help="override the spec's ornament setting")
     bd.add_argument("-j", "--json", action="store_true",
                     help="print a JSON summary on stdout instead of prose")
     bd.add_argument("-q", "--quiet", action="store_true")
