@@ -40,8 +40,8 @@
         "zh": "req2deck"
       },
       "description": {
-        "en": "Five deck tools over the req2deck CLI, with ten visual styles and a vector ornament pack that follows each page topic.",
-        "zh": "五个工具，背后是 req2deck CLI；十种视觉风格，外加跟随每页主题的矢量图形包。"
+        "en": "Six deck tools over the req2deck CLI: plan, polish notes and takeaways, build, QA, icons, and ten visual styles with a vector ornament pack.",
+        "zh": "六个工具，背后是 req2deck CLI：规划、补演讲备注与结论、构建、质检、图标，以及十种视觉风格和矢量图形包。"
       },
       "icon": "icon.svg",
       "author": "hyx114514",
@@ -66,6 +66,16 @@
         ]
       },
       "versions": [
+        {
+          "version": "1.8.0",
+          "publishTimestamp": 1796625493,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/hyx114514/req2deck",
+            "commit": "9759436ebfaa9881e81af94e75d5874e194cbd8e",
+            "path": "dsh-plugin"
+          }
+        },
         {
           "version": "1.7.0",
           "publishTimestamp": 1796624408,
