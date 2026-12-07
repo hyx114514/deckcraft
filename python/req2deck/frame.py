@@ -156,6 +156,24 @@ def chevron(x, y, w, h, fill, notch=None):
     return g.Polygon(pts, fill=fill)
 
 
+def takeaway_height():
+    """Space the one-line conclusion band occupies, for layouts that reserve it."""
+    return 46.0
+
+
+def takeaway(s, pal, value):
+    """Bottom conclusion band, drawn from an explicit 结论/→ line in the outline."""
+    if not value:
+        return 0
+    y = BOTTOM - takeaway_height()
+    s.add(g.Rect((M, y, CW, 40.0), fill=pal["accent_soft"], radius=10.0))
+    s.add(g.Rect((M + 16.0, y + 12.0, 3.0, 16.0), fill=pal["accent"], radius=1.5))
+    lines, dropped = g.wrap(value, pt(11.5), CW - 70.0, 0.0, 2)
+    text(s, (M + 32.0, y + 9.0, CW - 56.0, 26.0), "\n".join(lines),
+         pal["ink"], size=pt(11.5), weight=600, line_height=1.35, wrap=False)
+    return dropped
+
+
 def band(s, pal, box, fill, radius=16.0, stroke=None, opacity=1.0):
     x, y, w, h = box
     s.add(g.Rect(box, fill=fill, radius=radius,

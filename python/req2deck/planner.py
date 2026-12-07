@@ -189,6 +189,10 @@ def parse_outline(text):
         if mn:
             current["blocks"].append(("bullet", mn.group(2).strip()))
             continue
+        mtk = _TAKEAWAY.match(line.strip())
+        if mtk:
+            current["blocks"].append(("takeaway", mtk.group(1).strip()))
+            continue
         mkv = _KV.match(line.strip())
         if mkv and len(mkv.group(2)) < 90:
             current["blocks"].append(("kv", (mkv.group(1).strip(),
@@ -206,6 +210,31 @@ _TEMPORAL = re.compile(
     r"阶段\s*[一二三四五六七八九十\d]+|"
     r"Phase\s*\d+|"
     r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))")
+
+
+_TAKEAWAY = re.compile(r"^(?:→|->|=>|结论[:：]|小结[:：]|注[:：]|takeaway[:：])\s*(.+)$",
+                       re.IGNORECASE)
+
+
+def _split_bullet(text):
+    """Split one bullet into a headline and a supporting clause.
+
+    "- 营收 4.2 亿，同比 +18%" becomes title "营收 4.2 亿" plus the note
+    "同比 +18%", which gives a bullets page a second line of content without
+    inventing anything: both halves are the user's own words.
+    """
+    text = str(text or "").strip()
+    if not text:
+        return text, ""
+    for sep in ("：", ":", "，", ",", "；", ";"):
+        cut = text.find(sep)
+        if cut < 3:
+            continue
+        head, tail = text[:cut].strip(), text[cut + 1:].strip()
+        if 2 <= len(head) <= 30 and len(tail) >= 4:
+            return head, tail
+    return text, ""
+
 
 
 def _looks_temporal(value):
@@ -318,6 +347,7 @@ def plan_from_outline(text, deck_title=None, max_repeats=_MAX_REPEATS_BODY):
         kvs = [v for k, v in sec["blocks"] if k == "kv"]
         paras = [v for k, v in sec["blocks"] if k == "para"]
         subs = [v for k, v in sec["blocks"] if k == "sub"]
+        takeaways = [v for k, v in sec["blocks"] if k == "takeaway"]
 
         slide = {"layout": layout, "title": sec["title"]}
         if layout == "section":
@@ -356,12 +386,28 @@ def plan_from_outline(text, deck_title=None, max_repeats=_MAX_REPEATS_BODY):
             slide["headers"] = [k for k, _ in kvs][:6]
             slide["rows"] = [[v] for _, v in kvs][:10]
         else:
-            text_bits = [{"title": b, "text": ""} for b in bullets]
+            text_bits = []
+            for bullet in bullets:
+                head, tail = _split_bullet(bullet)
+                text_bits.append({"title": head, "text": tail})
+            # A heading with three ### cards and three bullets reads best when
+            # the cards take the sub-headings and the bullets become their
+            # supporting line, instead of the bullets disappearing.
+            if subs and len(subs) == len(text_bits) and 2 <= len(subs) <= 6:
+                paired = []
+                for sub, item in zip(subs, text_bits):
+                    detail = item["text"]
+                    if detail:
+                        detail = (item["title"] + "，" + detail) if item["title"] else detail
+                    paired.append({"title": sub, "text": detail or item["title"]})
+                text_bits = paired
+            elif subs and layout in ("cards", "columns", "bullets"):
+                text_bits = [{"title": s} for s in subs[:6]] or text_bits
             if not text_bits:
                 text_bits = [{"title": p} for p in paras[:6]]
-            if subs and layout in ("cards", "columns", "bullets"):
-                text_bits = [{"title": s} for s in subs[:6]] or text_bits
             slide["items"] = text_bits
+        if takeaways:
+            slide["takeaway"] = takeaways[0]
         if layout in ("cards", "columns", "bullets") and slide.get("items"):
             for i, item in enumerate(slide["items"]):
                 if isinstance(item, dict) and "icon" not in item:

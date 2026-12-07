@@ -175,21 +175,28 @@ def bullets(slide, spec, pal, ctx):
                    spec.get("kicker"), spec.get("lead"))
     items = _items(spec, limit=6)
     n = max(1, len(items))
+    note = spec.get("takeaway")
+    bottom = F.BOTTOM - (F.takeaway_height() + 10.0 if note else 8.0)
     with_icon = any(it.get("icon") for it in items)
-    rows = F.stack(n, 12.0, top, F.BOTTOM - 8.0)
-    for item, (y, h) in zip(items, rows):
-        h = min(h, 92.0)
+    rows = F.stack(n, 12.0, top, bottom)
+    for index, (item, (y, h)) in enumerate(zip(items, rows)):
+        h = min(h, 104.0)
         slide.add(g.Rect((M, y, CW, h), fill=pal["surface"], radius=9.0))
         slide.add(g.Rect((M + 16.0, y + 16.0, 3.0, h - 32.0),
                         fill=pal["accent"], radius=1.5))
+        # The index makes a short list read as a deliberate sequence rather
+        # than as two lonely rows on an empty page.
+        F.text(slide, (M + CW - 64.0, y + 14.0, 44.0, 18.0),
+               "%02d" % (index + 1), pal["accent"], size=F.pt(10.0),
+               weight=700, align="right", wrap=False, spacing=1.2)
         tx = M + 36.0
-        tw = CW - 56.0
+        tw = CW - 120.0
         if with_icon:
             F.icon(slide, item.get("icon") or "circle-dot",
                    (M + 30.0, y + h / 2.0 - 13.0, 26.0, 26.0), pal["accent"],
                    weight=1.9)
             tx = M + 70.0
-            tw = CW - 90.0
+            tw = CW - 156.0
         title = item.get("title") or ""
         body = item.get("text") or ""
         body = body.replace("\n", " ").strip() if not body.endswith("\n") else body
@@ -206,6 +213,8 @@ def bullets(slide, spec, pal, ctx):
             F.text(slide, (tx, y + h / 2.0 - 13.0, tw, 26.0), title,
                    pal["ink"], size=S_ITEM, weight=600, line_height=1.3,
                    max_lines=1, valign="middle")
+    if note:
+        ctx["overflow"] += F.takeaway(slide, pal, note) or 0
 
 
 # ── 05 columns (2-4 way) ──────────────────────────────────────────────────
@@ -217,7 +226,8 @@ def columns(slide, spec, pal, ctx):
     items = _items(spec, limit=4) or [{"title": ""}]
     n = len(items)
     top = max(top, F.BODY)
-    h = F.BOTTOM - top
+    reserved = F.takeaway_height() + 10.0 if spec.get("takeaway") else 0.0
+    h = F.BOTTOM - reserved - top
     gap = 26.0 if n <= 3 else 20.0
     w = (CW - gap * (n - 1)) / n
     pad = 26.0
@@ -240,7 +250,21 @@ def columns(slide, spec, pal, ctx):
         block = (icon_h if has_icon else 0.0) + \
             max(len(t) for t in titles) * S_ITEM * 1.3 + 15.0
         h = min(h, max(block * 1.9, 220.0))
-        top += (F.BOTTOM - top - h) / 2.0
+        top += (F.BOTTOM - reserved - top - h) / 2.0
+    else:
+        # Body copy of one or two lines does not justify a full-height column;
+        # measure it and centre a proportionate card instead of a tall void.
+        body_lines = 0
+        for item in items:
+            body = item.get("text") or ""
+            if body:
+                lines, _ = g.wrap(body, S_SMALL, tw, 0.0, 4)
+                body_lines = max(body_lines, len(lines))
+        est = ((icon_h if has_icon else 0.0)
+               + max(len(t) for t in titles) * S_ITEM * 1.3
+               + 12.0 + 18.0 + body_lines * S_SMALL * 1.6 + 46.0)
+        h = min(h, max(est, 240.0))
+        top += (F.BOTTOM - reserved - top - h) / 2.0
 
     for i, item in enumerate(items):
         x = M + i * (w + gap)
@@ -270,6 +294,8 @@ def columns(slide, spec, pal, ctx):
             F.text(slide, (x + pad, iy, tw, avail),
                    "\n".join(lines), pal["muted"], size=S_SMALL,
                    line_height=1.6, wrap=False)
+    if spec.get("takeaway"):
+        ctx["overflow"] += F.takeaway(slide, pal, spec["takeaway"]) or 0
 
 
 # ── 06 card grid ──────────────────────────────────────────────────────────
@@ -317,7 +343,8 @@ def cards(slide, spec, pal, ctx):
     # A card row stretched to the page bottom leaves a void when the copy is
     # short, and a card squeezed onto its text looks like a sticker. Clamp
     # between the two and centre the row in the body band.
-    room = F.BOTTOM - top - gap * (nrow - 1)
+    room = (F.BOTTOM - (F.takeaway_height() + 10.0 if spec.get("takeaway") else 0.0)
+            - top - gap * (nrow - 1))
     bh = min(room / nrow, max(need, 200.0))
     top += (room - bh * nrow) / 2.0
 
@@ -345,6 +372,8 @@ def cards(slide, spec, pal, ctx):
             F.text(slide, (x + pad, cy, tw, avail),
                    "\n".join(lines), pal["muted"], size=S_MICRO,
                    line_height=1.55, wrap=False)
+    if spec.get("takeaway"):
+        ctx["overflow"] += F.takeaway(slide, pal, spec["takeaway"]) or 0
 
 
 # ── 07 stat callouts ──────────────────────────────────────────────────────

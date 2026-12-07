@@ -123,6 +123,23 @@ closing page. `###` under a heading produces a card grid.
 
 ---
 
+### Writing for density
+
+A line with two halves becomes a title plus a supporting line, and a
+sub-heading absorbs the bullet under it:
+
+```markdown
+## 市场背景
+区域连锁的客流与毛利正在同时承压          ← page lead
+- 门店客流连续三年下滑，年均 -7%           ← card title + note
+- 线上渠道占比不足 8%，低于行业 15pt
+结论：先稳住到店，再把会员搬到线上          ← bottom band
+
+## 三条路径
+### 渠道下沉                              ← card title
+- 新开 120 家县域店，单店回本 14 个月      ← card body
+```
+
 ## DeepSeek Harness plugin
 
 The bundle registers five tools the model can call, including a style catalogue. It deliberately owns **no**

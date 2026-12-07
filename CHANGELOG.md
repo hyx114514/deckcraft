@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6.0
+
+- **A plain outline now produces fuller pages.** A bullet whose two halves are
+  joined by a comma or colon is split into a headline and a supporting line
+  (`- 营收 4.2 亿，同比 +18%` → title + note), using only the user's words.
+- **`###` sub-headings adopt the bullets beneath them.** A section with three
+  sub-headings and three bullets becomes three cards whose body is the matching
+  bullet, instead of the bullets disappearing.
+- **A conclusion line becomes a band.** A line starting with `结论：`, `小结：`,
+  `注：` or `→` renders as a bottom band on the page rather than being ignored.
+- **Cards are measured, not stretched.** Copy of one or two lines centres a
+  proportionate card instead of a half-empty full-height column, and the
+  bullets layout gains a numbered marker.
+- The section paragraph under a heading is used as the page lead, so a page
+  reads as claim → evidence → conclusion.
+
 ## 1.5.0
 
 - **A vector ornament pack, drawn per page from the page's subject.** Thirteen
