@@ -144,6 +144,53 @@ class StructureTest(unittest.TestCase):
         doc = planner.plan_from_outline(outline)
         self.assertNotIn("agenda", [s["layout"] for s in doc["slides"]])
 
+    def test_numeric_table_gains_a_chart_page(self):
+        outline = """# 数据
+## 区域业绩
+| 区域 | 营收 | 增速 |
+| --- | --- | --- |
+| 华东 | 1.8 | 12 |
+| 华南 | 1.2 | 8 |
+| 西南 | 0.9 | 21 |
+"""
+        doc = planner.plan_from_outline(outline)
+        charts = [s for s in doc["slides"] if s["layout"] == "chart"]
+        self.assertEqual(len(charts), 1)
+        self.assertEqual(charts[0]["categories"], ["华东", "华南", "西南"])
+        # 营收 and 增速 carry different units; mixing them on one axis would
+        # invent a comparison, so only the first numeric column is charted.
+        self.assertEqual([pair[0] for pair in charts[0]["series"]], ["营收"])
+
+    def test_text_only_table_gains_no_chart(self):
+        outline = """# 说明
+## 名词
+| 术语 | 含义 |
+| --- | --- |
+| SKU | 单品 |
+| POS | 收银 |
+"""
+        doc = planner.plan_from_outline(outline)
+        self.assertNotIn("chart", [s["layout"] for s in doc["slides"]])
+
+    def test_bullets_page_with_figures_renders_a_kpi_strip(self):
+        outline = """# 渠道
+## 开店计划
+- 新开 60 家门店，投入 2 亿
+- 改造 120 家老店，投入 1 亿
+"""
+        from req2deck.build import build
+        import tempfile
+        doc = planner.plan_from_outline(outline)
+        page = [s for s in doc["slides"] if s.get("title") == "开店计划"][0]
+        self.assertNotEqual(page["layout"], "stats")
+        with tempfile.TemporaryDirectory() as tmp:
+            paths, report = build(doc, tmp)
+            self.assertTrue(report.ok, report.text())
+            with open(paths["html"], encoding="utf-8") as handle:
+                html = handle.read()
+        self.assertIn("关键数字", html)
+        self.assertIn("60 家", html)
+
 
 if __name__ == "__main__":
     unittest.main()

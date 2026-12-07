@@ -97,10 +97,10 @@ await test('Config rejects a wrong type instead of passing it through', () => {
 
 // ── registration contract ──────────────────────────────────────────────────
 
-await test('apply registers all five tools', () => {
+await test('apply registers all six tools', () => {
   load({})
   assert.deepEqual([...registered.keys()].sort(),
-    ['deck_build', 'deck_icons', 'deck_plan', 'deck_qa', 'deck_styles'])
+    ['deck_build', 'deck_icons', 'deck_plan', 'deck_polish', 'deck_qa', 'deck_styles'])
 })
 
 await test('every tool declares an output schema and a render function', () => {
@@ -246,6 +246,15 @@ if (hasPython()) {
     assert.ok(existsSync(built.pptxPath), 'no pptx')
     assert.match(built.report, /aigc metadata/)
     assert.match(built.report, /aigc label/)
+  })
+
+  await test('deck_polish adds a note to every page', async () => {
+    const polished = await registered.get('deck_polish').execute(
+      { specPath: plan.specPath }, {})
+    assert.equal(polished.slides, plan.slides)
+    assert.equal(polished.notes, plan.slides, 'every page needs a note')
+    const doc = JSON.parse(readFileSync(polished.specPath, 'utf8'))
+    assert.ok(doc.slides.every((slide) => slide.notes))
   })
 
   await test('deck_qa re-checks artefacts on disk', async () => {

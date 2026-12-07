@@ -11,6 +11,7 @@ candidate list degrades in a fixed order instead of silently repeating.
 """
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -40,7 +41,12 @@ def command_argv(command):
     if isinstance(command, (list, tuple)):
         argv = [str(part) for part in command]
     else:
-        argv = shlex.split(str(command), posix=True)
+        # posix=False on Windows keeps backslashes in paths such as
+        # C:\Python\python.exe; a POSIX split would eat them.
+        argv = shlex.split(str(command), posix=(os.name != "nt"))
+        if os.name == "nt":
+            argv = [part[1:-1] if len(part) > 1 and part[0] == part[-1] == '"'
+                    else part for part in argv]
     if not argv:
         raise PlanError("planner command is empty")
     return argv
@@ -221,6 +227,48 @@ _TEMPORAL = re.compile(
     r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))")
 
 
+_NUMBER = re.compile(r"^[+-]?\d+(?:[.,]\d+)?\s*(?:%|亿|万|倍|pt|个百分点|元|美元)?")
+
+
+def _cell_number(value):
+    """Parse a numeric table cell, ignoring decoration like '%' or '亿'."""
+    text = str(value or "").strip().replace(",", "")
+    match = _NUMBER.match(text)
+    if not match:
+        return None
+    token = match.group(0).strip()
+    number = re.match(r"[+-]?\d+(?:\.\d+)?", token.replace(",", ""))
+    if not number:
+        return None
+    try:
+        return float(number.group(0))
+    except ValueError:
+        return None
+
+
+def chart_from_table(table, max_columns=3):
+    """Build a chart slide from the first numeric column of a parsed table.
+
+    One column keeps the axis honest: 营收 and 增速 share neither scale nor
+    unit, and two bars per category would imply a comparison that is not there.
+    """
+    headers = table.get("headers") or []
+    rows = table.get("rows") or []
+    if len(rows) < 2 or len(headers) < 2:
+        return None
+    categories = [str(row[0]) for row in rows if row]
+    if len(categories) < 2:
+        return None
+    for column in range(1, min(len(headers), max_columns + 1)):
+        values = [_cell_number(row[column]) if column < len(row) else None
+                  for row in rows]
+        if any(value is None for value in values):
+            continue
+        return {"chart_type": "column", "categories": categories,
+                "series": [[str(headers[column]), values]]}
+    return None
+
+
 _TAKEAWAY = re.compile(r"^(?:→|->|=>|结论[:：]|小结[:：]|注[:：]|takeaway[:：])\s*(.+)$",
                        re.IGNORECASE)
 
@@ -381,6 +429,7 @@ def plan_from_outline(text, deck_title=None, max_repeats=_MAX_REPEATS_BODY):
                "kicker": first["title"] if deck_title else None}]
 
     section_no = 0
+    chart_budget = 2
     for idx, sec in enumerate(body):
         layout = _mark_layout(sec["title"]) or _best_body_layout(sec, picker)
         has_table = any(k == "table" for k, _ in sec["blocks"])
@@ -477,15 +526,22 @@ def plan_from_outline(text, deck_title=None, max_repeats=_MAX_REPEATS_BODY):
         if paras and layout not in ("section", "quote", "cover", "closing"):
             slide.setdefault("lead", paras[0] if len(paras[0]) < 110 else None)
         slides.append(slide)
+        if layout == "table" and tables and chart_budget > 0:
+            chart = chart_from_table(tables[0])
+            if chart:
+                slides.append(dict(chart, layout="chart",
+                                   title="%s · 图表" % sec["title"]))
+                chart_budget -= 1
 
     if not has_closing:
         slides.append({"layout": "closing", "title": "谢谢",
                        "lead": "欢迎提问与交流"})
     if len(slides) > 4 and not any(s.get("layout") == "agenda" for s in slides):
         # A long deck gets a table of contents built from its own headings.
-        chapters = [s["title"] for s in slides[1:]
-                    if s.get("layout") not in ("closing", "quote")]
-        if 2 <= len(chapters) <= 6:
+        # Chart pages generated from a table are not chapters.
+        chapters = [s["title"] for s in body
+                    if _mark_layout(s["title"]) != "closing"][:6]
+        if 3 <= len(chapters) <= 6:
             slides.insert(1, {"layout": "agenda", "title": "目录",
                               "items": chapters})
     return spec_mod.normalize({"meta": {"title": title}, "slides": slides})

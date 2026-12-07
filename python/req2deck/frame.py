@@ -6,6 +6,8 @@ shared metrics, which means the HTML and PPTX backends break lines at exactly
 the same character -- no reflow surprises at render time.
 """
 
+import re
+
 try:
     from . import geometry as g
     from . import icons
@@ -159,6 +161,43 @@ def chevron(x, y, w, h, fill, notch=None):
 def takeaway_height():
     """Space the one-line conclusion band occupies, for layouts that reserve it."""
     return 46.0
+
+
+_KPI = re.compile(r"[+-]?\d+(?:\.\d+)?\s*(?:%|亿|万|倍|pt|个百分点|分钟|天|家|元)")
+
+
+def kpis(items, limit=3):
+    """Pull the numbers a page already states, for a footer ticker."""
+    seen = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        text = "%s %s" % (item.get("title") or "", item.get("text") or "")
+        for match in _KPI.finditer(text):
+            value = match.group(0).strip()
+            if value not in seen:
+                seen.append(value)
+            if len(seen) >= limit:
+                return seen
+    return seen
+
+
+def kpi_strip(s, pal, values):
+    """Slim ticker of the page's own figures, above the footer."""
+    if len(values) < 2:
+        return
+    y = BOTTOM - 30.0
+    s.add(g.Rect((M, y, CW, 28.0), fill=pal["surface_alt"], radius=8.0))
+    text(s, (M + 14.0, y + 6.0, 90.0, 16.0), "关键数字", pal["muted"],
+         size=pt(10.0), weight=600, wrap=False)
+    x = M + 108.0
+    for index, value in enumerate(values):
+        if index:
+            s.add(g.Rect((x - 12.0, y + 8.0, 1.0, 12.0), fill=pal["line"],
+                         opacity=0.7))
+        text(s, (x, y + 5.0, 120.0, 18.0), value, pal["accent"],
+             size=pt(11.0), weight=700, wrap=False)
+        x += g.text_width(value, pt(11.0)) + 24.0
 
 
 def takeaway(s, pal, value):

@@ -508,6 +508,67 @@ export function apply(ctx, config) {
   }))
 
   ctx.tools.register(defineTool({
+    name: 'deck_polish',
+    description:
+      'Add speaker notes to every page, and per-page takeaways when a model command is configured. ' +
+      'Notes are built from the page text; useLlm=true asks plannerCommand for a one-line takeaway ' +
+      'and a short script per page. Writes a new spec that deck_build then consumes.',
+    parameters: {
+      specPath: {
+        type: 'string',
+        required: true,
+        description: 'Spec JSON produced by deck_plan.',
+      },
+      out: {
+        type: 'string',
+        description: 'Where to write the polished spec. Defaults beside the input.',
+      },
+      useLlm: {
+        type: 'boolean',
+        description: 'Ask plannerCommand for takeaways and notes instead of restating the page.',
+        default: false,
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          specPath: { type: 'string', required: true },
+          slides: { type: 'integer', required: true },
+          notes: { type: 'integer', required: true },
+          takeaways: { type: 'integer', required: true },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: `Polished ${value.slides} slide(s): ${value.notes} note(s), ` +
+          `${value.takeaways} takeaway(s) -> ${value.specPath}\n\nNext: deck_build with this specPath.`,
+      }],
+    },
+    async execute(args) {
+      const specPath = resolve(root, args.specPath)
+      if (!existsSync(specPath)) throw new Error(`spec not found: ${specPath}`)
+      const out = resolve(root, args.out || specPath.replace(/\.json$/i, '') + '.polished.json')
+      const cliArgs = ['polish', specPath, '-o', out, '-j']
+      if (args.useLlm) {
+        if (!config.plannerCommand) {
+          throw new Error('useLlm=true needs plannerCommand in the req2deck plugin config')
+        }
+        cliArgs.push('--command', config.plannerCommand)
+      }
+      const { stdout } = await runCli(invocation(config), cliArgs, BUILD_TIMEOUT_MS, root)
+      const summary = parseJsonLine(stdout, 'polish')
+      return {
+        specPath: summary.specPath || out,
+        slides: summary.slides ?? 0,
+        notes: summary.notes ?? 0,
+        takeaways: summary.takeaways ?? 0,
+      }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
     name: 'deck_icons',
     description:
       'Search the bundled Lucide icon set by name. Use it before writing a spec by hand, ' +

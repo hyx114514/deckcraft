@@ -176,7 +176,13 @@ def bullets(slide, spec, pal, ctx):
     items = _items(spec, limit=6)
     n = max(1, len(items))
     note = spec.get("takeaway")
-    bottom = F.BOTTOM - (F.takeaway_height() + 10.0 if note else 8.0)
+    figures = F.kpis(items) if not note else []
+    if note:
+        bottom = F.BOTTOM - (F.takeaway_height() + 10.0)
+    elif len(figures) >= 2:
+        bottom = F.BOTTOM - 40.0
+    else:
+        bottom = F.BOTTOM - 8.0
     with_icon = any(it.get("icon") for it in items)
     rows = F.stack(n, 12.0, top, bottom)
     for index, (item, (y, h)) in enumerate(zip(items, rows)):
@@ -215,6 +221,8 @@ def bullets(slide, spec, pal, ctx):
                    max_lines=1, valign="middle")
     if note:
         ctx["overflow"] += F.takeaway(slide, pal, note) or 0
+    elif len(figures) >= 2:
+        F.kpi_strip(slide, pal, figures)
 
 
 # ── 05 columns (2-4 way) ──────────────────────────────────────────────────

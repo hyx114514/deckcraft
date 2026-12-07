@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.0
+
+- **`req2deck polish`: speaker notes, and takeaways when a model helps.** Notes
+  are built from the page's own text (lead, items, table, chart, conclusion) and
+  land in the PPTX notes pane; `--command "<llm>"` asks for a one-line takeaway
+  and a short script per page. A `deck_polish` tool exposes the same step in
+  DSH, with `useLlm` reading `plannerCommand`.
+- **Numeric tables gain a chart page.** The first fully numeric column of a
+  parsed table becomes a column chart with the table's first column as
+  categories; a text-only table gains nothing, and 营收/增速 are never mixed on
+  one axis.
+- **A KPI strip** under a bullets page lists the figures the page already
+  states (up to three), so dense numbers are not buried in prose.
+- 101 Python tests, 27 plugin tests.
+
 ## 1.7.0
 
 - **Markdown tables become table slides.** A `| a | b |` block with its `| --- |`

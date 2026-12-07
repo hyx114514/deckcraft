@@ -9,6 +9,7 @@ Python CLI: it validates paths, spawns the CLI, and renders the JSON it prints.
 | `deck_plan` | Requirement or markdown outline → spec JSON. Takes a `style`. |
 | `deck_build` | Spec → `deck.html` + `deck.pptx` + gate report. Takes a `style` override. |
 | `deck_qa` | Re-run the gate against artefacts already on disk and compare them to the spec. |
+| `deck_polish` | Speaker notes on every page, plus takeaways via the planner command. |
 | `deck_icons` | Search 2,491 bundled Lucide icon names. |
 | `deck_styles` | List the 10 visual styles (palette, light/dark, what each suits). |
 

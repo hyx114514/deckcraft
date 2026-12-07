@@ -20,6 +20,7 @@ try:
     from .build import BuildError, build as build_deck
     from . import icons
     from . import planner
+    from . import polish as polish_mod
     from . import qa
     from . import spec as spec_mod
     from . import theme
@@ -27,6 +28,7 @@ except ImportError:
     from build import BuildError, build as build_deck
     import icons
     import planner
+    import polish as polish_mod
     import qa
     import spec as spec_mod
     import theme
@@ -214,6 +216,27 @@ def _cmd_styles(args):
     return 0
 
 
+def _cmd_polish(args):
+    doc = spec_mod.load(args.deck)
+    try:
+        doc = polish_mod.polish(doc, command=args.command, timeout=args.timeout,
+                                notes=not args.no_notes)
+    except planner.PlanError as exc:
+        sys.stderr.write("req2deck: polish failed: %s\n" % exc)
+        return 3
+    spec_mod.dump(doc, args.out)
+    notes = sum(1 for slide in doc["slides"] if slide.get("notes"))
+    takeaways = sum(1 for slide in doc["slides"] if slide.get("takeaway"))
+    payload = {"specPath": os.path.abspath(args.out),
+               "slides": len(doc["slides"]), "notes": notes,
+               "takeaways": takeaways}
+    _emit(payload, args.json,
+          "" if args.quiet else
+          "polished %d slide(s): %d notes, %d takeaways -> %s\n"
+          % (payload["slides"], notes, takeaways, args.out))
+    return 0
+
+
 def _parser():
     p = argparse.ArgumentParser(
         prog="req2deck",
@@ -276,6 +299,19 @@ def _parser():
     st.add_argument("-q", "--quiet", action="store_true",
                     help="print ids only, one per line")
     st.set_defaults(func=_cmd_styles)
+
+    po = sub.add_parser("polish",
+                        help="add speaker notes, and takeaways via a model command")
+    po.add_argument("deck")
+    po.add_argument("-o", "--out", default="deck.polished.json")
+    po.add_argument("--command", default=None,
+                    help="command that prints polishing JSON on stdout")
+    po.add_argument("--timeout", type=int, default=180)
+    po.add_argument("--no-notes", action="store_true",
+                    help="do not write deterministic speaker notes")
+    po.add_argument("-j", "--json", action="store_true")
+    po.add_argument("-q", "--quiet", action="store_true")
+    po.set_defaults(func=_cmd_polish)
     return p
 
 
