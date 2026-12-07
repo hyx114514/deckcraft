@@ -20,9 +20,9 @@ classifiers = [
 dependencies = ["python-pptx>=0.6.23"]
 
 [project.urls]
-Homepage = "https://github.com/hyx114514/req2deck"
-Repository = "https://github.com/hyx114514/req2deck"
-Issues = "https://github.com/hyx114514/req2deck/issues"
+Homepage = "https://github.com/hyx114514/deckcraft"
+Repository = "https://github.com/hyx114514/deckcraft"
+Issues = "https://github.com/hyx114514/deckcraft/issues"
 
 [project.optional-dependencies]
 dev = ["ruff>=0.4"]

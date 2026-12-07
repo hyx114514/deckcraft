@@ -54,7 +54,7 @@ Then install the bundle itself, from npm, the plugin index, or a checkout:
 dsh plugin --profile web add deckcraft
 
 # from the repository
-dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh-plugin"
+dsh plugin --profile web add "https://github.com/hyx114514/deckcraft.git#path:dsh-plugin"
 
 # or from a local checkout
 dsh plugin --profile web add file:/absolute/path/to/req2deck/dsh-plugin

@@ -1,6 +1,6 @@
 # req2deck
 
-[![CI](https://github.com/hyx114514/req2deck/actions/workflows/ci.yml/badge.svg)](https://github.com/hyx114514/req2deck/actions/workflows/ci.yml)
+[![CI](https://github.com/hyx114514/deckcraft/actions/workflows/ci.yml/badge.svg)](https://github.com/hyx114514/deckcraft/actions/workflows/ci.yml)
 
 Turn a requirement into an HTML preview **and** a standards-compliant PPTX
 deck, from one shared geometry model — so the preview you approve *is* the deck
@@ -39,10 +39,10 @@ and metadata. A failing deck exits non-zero.
 
 ```bash
 # from the release, until PyPI publishing is unblocked
-pip install https://github.com/hyx114514/req2deck/releases/download/v1.4.0/req2deck-1.4.0-py3-none-any.whl
+pip install https://github.com/hyx114514/deckcraft/releases/download/v1.4.0/req2deck-1.4.0-py3-none-any.whl
 
 # or straight from the tag
-pip install "git+https://github.com/hyx114514/req2deck.git@v1.4.0"
+pip install "git+https://github.com/hyx114514/deckcraft.git@v1.4.0"
 ```
 
 `pip install req2deck` will work once 1.4.0 reaches PyPI; the 1.1.1 there is an
@@ -51,7 +51,7 @@ older build.
 From a checkout, if you want to work on it:
 
 ```bash
-git clone https://github.com/hyx114514/req2deck.git req2deck
+git clone https://github.com/hyx114514/deckcraft.git req2deck
 cd req2deck
 pip install -e .            # gives you the `req2deck` command
 # or skip the install entirely:
@@ -228,7 +228,7 @@ dsh plugin --profile web add deckcraft
 dsh plugin --profile web add file:$(pwd)/dsh-plugin
 
 # or straight from the repo
-dsh plugin --profile web add "https://github.com/hyx114514/req2deck.git#path:dsh-plugin"
+dsh plugin --profile web add "https://github.com/hyx114514/deckcraft.git#path:dsh-plugin"
 ```
 
 Installing by path is enough to try it: pnpm resolves `file:` locally, so the
@@ -239,7 +239,7 @@ bundle is active without publishing anything to npm.
 The repository also serves a format-1 plugin-market index:
 
 ```
-https://hyx114514.github.io/req2deck/market/index.json
+https://hyx114514.github.io/deckcraft/market/index.json
 ```
 
 In a DSH build with `@deepseek-ai/dsh-experimental-plugin-market-bundle`

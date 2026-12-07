@@ -45,9 +45,9 @@
       },
       "icon": "icon.svg",
       "author": "hyx114514",
-      "homepage": "https://github.com/hyx114514/req2deck",
+      "homepage": "https://github.com/hyx114514/deckcraft",
       "repository": {
-        "url": "https://github.com/hyx114514/req2deck",
+        "url": "https://github.com/hyx114514/deckcraft",
         "directory": "dsh-plugin"
       },
       "metadata": {
@@ -71,7 +71,7 @@
           "publishTimestamp": 1796638744,
           "source": {
             "type": "git",
-            "url": "https://github.com/hyx114514/req2deck",
+            "url": "https://github.com/hyx114514/deckcraft",
             "commit": "b0d6f50506d532f0b4391721ce4208c46a087d93",
             "path": "dsh-plugin"
           }
