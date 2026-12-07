@@ -1,4 +1,8 @@
-# req2deck
+# deckcraft
+
+> **2026 NCUAIX 开放探索题作品。** 插件名 `deckcraft`，Python 引擎与 CLI 仍叫
+> `req2deck`（改名会破坏已有安装，故保留）。探索过程——七个卡点、AI 工具清单、
+> 真实 prompt 摘录——见 [PROCESS.md](PROCESS.md)。
 
 [![CI](https://github.com/hyx114514/deckcraft/actions/workflows/ci.yml/badge.svg)](https://github.com/hyx114514/deckcraft/actions/workflows/ci.yml)
 
@@ -6,7 +10,7 @@ Turn a requirement into an HTML preview **and** a standards-compliant PPTX
 deck, from one shared geometry model — so the preview you approve *is* the deck
 you ship.
 
-Ships as a **DeepSeek Harness bundle** (five model-facing tools), a **CLI**, and
+Ships as a **DeepSeek Harness bundle** (six model-facing tools), a **CLI**, and
 a **Python library**. MIT.
 
 ```
@@ -151,7 +155,7 @@ contents built from its headings.
 
 ## DeepSeek Harness plugin
 
-The bundle registers five tools the model can call, including a style catalogue. It deliberately owns **no**
+The bundle registers six tools the model can call, including a style catalogue. It deliberately owns **no**
 layout logic — it validates paths, spawns the Python CLI, and turns the JSON the
 CLI prints into text the model can read. One implementation of the deck rules,
 testable on its own.
@@ -512,7 +516,7 @@ python/req2deck/
   render_pptx.py   display list -> PPTX via python-pptx
   qa.py            the 19 checks
 dsh-plugin/
-  src/index.js     the Cordis plugin: five tools over the CLI
+  src/index.js     the Cordis plugin: six tools over the CLI
   cordis.patch.yml the bundle binding
 tests/             the Python suite
 examples/          a complete hand-written spec

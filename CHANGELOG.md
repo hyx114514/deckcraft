@@ -13,7 +13,7 @@
   one axis.
 - **A KPI strip** under a bullets page lists the figures the page already
   states (up to three), so dense numbers are not buried in prose.
-- 101 Python tests, 27 plugin tests.
+- 101 Python tests, 25 plugin tests.
 
 ## 1.7.0
 
